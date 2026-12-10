@@ -150,13 +150,10 @@ h1{font-size:40px;font-weight:700}
 </section>
 
 <section>
-<h2>Points to check</h2>
+<h2>Note</h2>
 <ul class="card checks">
-<li>The layout drawing colours villa 61 as a client villa. The allocation sheet and the CRM list both say 69, so this page shows 69.</li>
-<li>Villa 100 is marked as a client villa in the allocation sheet, but no CRM booking carries that number.</li>
-<li>Villas 45 and 46 are mortgaged and also allotted to landlords.</li>
 <li>The shared percentages and the excess split are worked out on this page from the entitlement figures. They are not stated in the source sheets.</li>
-<li>Areas may change after the RERA certificate is issued, as noted in the HMDA area statement.</li>
+<li>Villas 45 and 46 are mortgage villas that are allotted to landlords. Villa 100 is client booked.</li>
 </ul>
 </section>
 </main>
@@ -174,10 +171,10 @@ const SH=D.V.filter(v=>v.ll.length===2).map(v=>{const a=L[v.ll[0]],b=L[v.ll[1]],
   const parts=[a,b].map(l=>{const p=l.bal/tot;l.sh=v.n;l.pct=p*100;l.shBua=v.bua*p;return{l,p:p*100,bal:l.bal,bua:v.bua*p,ex:ex*p}});return{v,parts,ex}});
 D.L.forEach(l=>{l.allot=l.fullBua+l.shBua;l.excess=l.allot-l.ent});
 D.V.forEach(v=>{v.bk=D.B.find(b=>b.u===v.n);v.kind=v.ll.length===2?'S':v.ll?'L':v.cl?'C':'F'});
-const kindName=v=>v.kind==='L'?'Landlord unit':v.kind==='S'?'Landlord shared unit':v.kind==='C'?'Client':'Not allotted';
+const kindName=v=>v.kind==='L'?'Landlord unit':v.kind==='S'?'Landlord shared unit':v.kind==='C'?'Client booked':'Not allotted';
 // ---- tiles
 const cnt=k=>D.V.filter(v=>v.kind===k).length, mort=D.V.filter(v=>v.m);
-$('#tiles').innerHTML=[[107,'Villas, plus clubhouse'],[cnt('L'),'Landlord full villas'],[cnt('S'),'Landlord shared villas'],[cnt('C'),'Client villas'],[cnt('F'),'Not yet allotted'],[mort.length,'Mortgaged to HMDA']].map(t=>`<div class="card tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('');
+$('#tiles').innerHTML=[[107,'Villas, plus clubhouse'],[cnt('L'),'Landlord full villas'],[cnt('S'),'Landlord shared villas'],[cnt('C'),'Client-booked villas'],[cnt('F'),'Not yet allotted'],[mort.length,'Mortgaged to HMDA']].map(t=>`<div class="card tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('');
 // ---- map
 const NS='http://www.w3.org/2000/svg', map=$('#map');
 const P=a=>'M'+a.map(p=>p.join(' ')).join('L'), PZ=a=>P(a)+'Z';
@@ -220,13 +217,13 @@ function select(n){sel=n;document.querySelectorAll('.pl').forEach(p=>p.classList
   const col=v.kind==='L'?`var(--${v.ll})`:v.kind==='S'?`var(--${v.ll[0]})`:v.kind==='C'?'var(--C)':'var(--mute)';
   let who='';if(v.kind==='L')who=`<dt>Landlord</dt><dd>${L[v.ll].name}</dd>`;
   if(v.kind==='S'){const s=SH.find(s=>s.v.n===n);who=s.parts.map(p=>`<dt><span class="dot" style="background:var(--${p.l.id})"></span>${short(p.l.name)}</dt><dd>${p.p.toFixed(2)}% · ${f2(p.bua)} sq m</dd>`).join('')+`<dt>Excess BUA to landlords</dt><dd class="pos">${f2(s.ex)} sq m</dd>`}
-  if(v.kind==='C')who=`<dt>Customer</dt><dd>${v.bk?esc(v.bk.c):'No CRM booking with this number'}</dd>`+(v.bk?`<dt>Booked</dt><dd>${v.bk.d}</dd>`:'');
+  if(v.kind==='C')who=v.bk?`<dt>Customer</dt><dd>${esc(v.bk.c)}</dd><dt>Booked</dt><dd>${v.bk.d}</dd>`:'';if(v.m&&v.ll)who+='<dt>Mortgage villa</dt><dd>Allotted to landlord</dd>';
   $('#detail').innerHTML=`<h3>Villa ${String(n).padStart(2,'0')}</h3><span class="pill" style="background:${col}">${kindName(v)}</span>${v.m?' <span class="pill" style="background:var(--warn)">Mortgaged</span>':''}
   <dl><dt>Facing</dt><dd>${v.f}</dd><dt>Plot area</dt><dd>${f2(v.syd)} sq yd · ${f2(v.sqm)} sq m</dd><dt>Built-up area</dt><dd>${f2(v.bua)} sq m · ${f0(v.sft)} sq ft</dd><dt>Net BUA + parking</dt><dd>${f2(v.net)} + ${f2(v.park)} sq m</dd>${who}</dl>`}
 $('#detail').innerHTML='<h3>Tap a villa</h3><p class="sub">Plot area, built-up area and allocation appear here.</p>';
 function match(v,k){return !k||(k==='C'?v.kind==='C':k==='F'?v.kind==='F':k==='MG'?!!v.m:k==='CRM'?!!v.bk:k==='SH'?v.kind==='S':v.ll.includes(k))}
 function setFilter(k){flt=flt===k?'':k;document.querySelectorAll('.pl').forEach(p=>p.classList.toggle('dim',!match(V[p.dataset.n],flt)));document.querySelectorAll('#legend button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===flt))}
-const lg=D.L.map(l=>[l.id,`var(--${l.id})`,short(l.name),l.full.length+(l.sh?' + share':'')]).concat([['SH','linear-gradient(135deg,var(--P) 50%,var(--R) 50%)','Shared villas',cnt('S')],['C','var(--C)','Client villas',cnt('C')],['CRM','var(--C)','CRM booked, with villa number',D.B.filter(b=>b.u).length],['F','var(--plot)','Not yet allotted',cnt('F')],['MG','none','Mortgaged (dashed outline)',mort.length]]);
+const lg=D.L.map(l=>[l.id,`var(--${l.id})`,short(l.name),l.full.length+(l.sh?' + share':'')]).concat([['SH','linear-gradient(135deg,var(--P) 50%,var(--R) 50%)','Shared villas',cnt('S')],['C','var(--C)','Client-booked villas',cnt('C')],['CRM','var(--C)','CRM booked, with villa number',D.B.filter(b=>b.u).length],['F','var(--plot)','Not yet allotted',cnt('F')],['MG','none','Mortgaged (dashed outline)',mort.length]]);
 $('#legend').innerHTML=lg.map(g=>`<button data-k="${g[0]}" aria-pressed="false"><span class="dot" style="background:${g[1]};${g[0]==='MG'?'border:2px dashed var(--warn)':g[0]==='F'?'border:1px solid var(--ink)':''}"></span>${g[2]}<small>${g[3]}</small></button>`).join('');
 $('#legend').onclick=e=>{const b=e.target.closest('button');if(b)setFilter(b.dataset.k)};
 // ---- landlord table
@@ -260,7 +257,7 @@ $('#waittab').innerHTML='<thead><tr><th>Customer</th><th>Booked</th><th>Plot (sq
 // ---- all villas
 $('#fsel').innerHTML='<option value="">All villas</option>'+lg.map(g=>`<option value="${g[0]}">${g[2].replace(' (dashed outline)','')}</option>`).join('');
 function rows(){const q=$('#q').value.trim().toLowerCase(),k=$('#fsel').value;
-  const who=v=>v.kind==='L'?L[v.ll].name:v.kind==='S'?SH.find(s=>s.v.n===v.n).parts.map(p=>short(p.l.name)+' '+p.p.toFixed(1)+'%').join(' + '):v.kind==='C'?(v.bk?v.bk.c:'Client'):'';
+  const who=v=>v.kind==='L'?L[v.ll].name:v.kind==='S'?SH.find(s=>s.v.n===v.n).parts.map(p=>short(p.l.name)+' '+p.p.toFixed(1)+'%').join(' + '):v.kind==='C'?(v.bk?v.bk.c:'Client booked'):'';
   $('#vtab').innerHTML='<thead><tr><th>Villa</th><th class="l">Facing</th><th>Plot (sq yd)</th><th>Plot (sq m)</th><th>BUA (sq m)</th><th>BUA (sq ft)</th><th class="l">Mortgage</th><th class="l">Allocation</th><th class="l">Name</th></tr></thead><tbody>'+
   D.V.filter(v=>match(v,k)&&(!q||String(v.n)===q||who(v).toLowerCase().includes(q))).map(v=>`<tr data-n="${v.n}" style="cursor:pointer"><td>${v.n}</td><td class="l">${v.f}</td><td>${f2(v.syd)}</td><td>${f2(v.sqm)}</td><td>${f2(v.bua)}</td><td>${f0(v.sft)}</td><td class="l">${v.m?'Yes':'No'}</td><td class="l">${kindName(v)}</td><td class="l w">${who(v)}</td></tr>`).join('')+
   `</tbody><tfoot><tr><td>107 villas</td><td></td><td>29,257.20</td><td>24,462.75</td><td>38,614.68</td><td>4,15,645</td><td></td><td></td><td></td></tr></tfoot>`}
