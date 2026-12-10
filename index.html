@@ -70,12 +70,12 @@ h1{font-size:40px;font-weight:700}
 .pl.dim{opacity:.18}.pl.sel{stroke:var(--accent);stroke-width:2.4}
 .mg{fill:none;stroke:var(--warn);stroke-width:1.6;stroke-dasharray:3 2;pointer-events:none}
 .t{pointer-events:none;text-anchor:middle;font-family:var(--disp);fill:var(--ink)}.t.on{fill:#fff}
-.t .n{font-size:7.2px;font-weight:700}.t .c{font-size:3.5px;font-weight:600}.t .a{font-size:4.3px;font-weight:500}.t .b{font-size:4.3px;font-weight:600}
+.t .n{font-size:6.4px;font-weight:700}.t .c{font-size:3.5px;font-weight:600}.t .a{font-size:3.8px;font-weight:500}.t .b{font-size:3.5px;font-weight:600}
 .lb{pointer-events:none;text-anchor:middle;font-family:var(--disp);fill:var(--mute);font-size:4.6px;letter-spacing:.05em}.lb.s{font-size:9px;font-weight:700;fill:var(--ink)}
 </style>
 <section>
 <h2>Layout</h2>
-<p class="sub">Each villa shows its number, plot area and built-up area. Tap a villa for details, or tap a name in the key to show only that landlord. Villas booked in the CRM carry the customer's name. The 40' approach road is left off the plan; its area is deducted in the land extent below.</p>
+<p class="sub">Each villa shows its number, plot area in sq yd and built-up area in sq m and sq ft. Tap a villa for details, or tap a name in the key to show only that landlord. Villas booked in the CRM carry the customer's name. The 40' approach road is left off the plan; its area is deducted in the land extent below.</p>
 <div class="planwrap" style="margin-top:12px">
 <div class="card plan">
 <svg id="map" tabindex="0" role="img" aria-label="EDGE layout plan with villas coloured by allocation"></svg>
@@ -95,6 +95,7 @@ h1{font-size:40px;font-weight:700}
 .bar{display:flex;height:22px;border-radius:3px;overflow:hidden;border:1px solid var(--line)}
 .bar i{display:block;height:100%}.bar i.x{background:repeating-linear-gradient(45deg,var(--warn) 0 3px,transparent 3px 6px)}
 .share .row{display:flex;justify-content:space-between;gap:10px;font-size:14px}.share .row span:first-child{display:flex;align-items:flex-start}
+small.sf{display:block;color:var(--mute);font-size:12px}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0;max-width:75ch}
 .pos{color:var(--warn);font-weight:600}
 </style>
@@ -102,7 +103,7 @@ h1{font-size:40px;font-weight:700}
 <h2>Landlord allocation calculation</h2>
 <p class="sub">Entitlement is 40% of the built-up area earned on the land submitted, at 73.5139 sq m per gunta. Full villas are counted first and the balance goes into a shared villa.</p>
 <div class="card scroll" style="margin-top:12px"><table id="lltab"></table></div>
-<p class="note">Excess is the built-up area allotted above the 40% entitlement. In a shared villa it is split between the two landlords in the same ratio as their balances.</p>
+<p class="note">Each BUA figure is in sq m with sq ft below it. Excess is the built-up area allotted above the 40% entitlement. In a shared villa it is split between the two landlords in the same ratio as their balances.</p>
 </section>
 
 <section>
@@ -164,6 +165,7 @@ const $=s=>document.querySelector(s), f2=n=>n.toLocaleString('en-IN',{minimumFra
 const SFT=10.7639, L=Object.fromEntries(D.L.map(l=>[l.id,l])), V=Object.fromEntries(D.V.map(v=>[v.n,v]));
 const short=n=>n.replace(/Lachagari /g,'L. ').replace('Kondakalla','K.').replace('Veeramachaneni','V.').replace('Rajandla','R.');
 D.B.forEach(b=>b.c=b.c.replace(/^(IQWE|IQW|Edge|Uneeq)[-_ ]\s*/i,'').trim());
+const both=x=>`${f2(x)}<small class="sf">${f0(x*SFT)} sq ft</small>`;
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 // ---- allocation maths
 D.L.forEach(l=>{l.full=D.V.filter(v=>v.ll===l.id);l.fullBua=l.full.reduce((s,v)=>s+v.bua,0);l.bal=l.ent-l.fullBua;l.sh=null;l.shBua=0});
@@ -190,7 +192,7 @@ for(const n in GEO.plots){const p=GEO.plots[n],v=V[n];let cx=0,cy=0;p.forEach(q=
   const fill=v.kind==='S'?`url(#g${n})`:v.kind==='L'?`var(--${v.ll})`:v.kind==='C'?'var(--C)':'';
   h+=`<path class="pl ${fill?'':'free'}" data-n="${n}" d="${PZ(p)}" ${fill?`fill="${fill}"`:''}><title>Villa ${n}</title></path>`;
   if(v.m)h+=`<path class="mg" d="${PZ(p)}"/>`;
-  h+=`<g class="t ${fill?'on':''}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${ang.toFixed(1)})"><text class="n" y="${v.bk?-4.4:-3}">${String(n).padStart(2,'0')}</text><text class="a" y="${v.bk?0.5:2.6}">${Math.round(v.syd)} SYD</text><text class="b" y="${v.bk?5:7.6}">${f2(v.bua)} BUA</text>${v.bk?`<text class="c" y="9.4">${esc(v.bk.c.length>19?v.bk.c.slice(0,18)+'…':v.bk.c)}</text>`:''}</g>`}
+  const o=v.bk?0:1.6;h+=`<g class="t ${fill?'on':''}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${ang.toFixed(1)})"><text class="n" y="${o-4.6}">${String(n).padStart(2,'0')}</text><text class="a" y="${o-0.4}">${Math.round(v.syd)} SYD</text><text class="b" y="${o+3.4}">${f2(v.bua)} SQM</text><text class="b" y="${o+7.1}">${f0(v.sft)} SFT</text>${v.bk?`<text class="c" y="${o+10.6}">${esc(v.bk.c.length>19?v.bk.c.slice(0,18)+'…':v.bk.c)}</text>`:''}</g>`}
 map.innerHTML=h;
 const FULL=[410,100,612,1436];let vb=[...FULL];
 function fitBox(){const r=map.getBoundingClientRect(),ar=r.width/r.height;let[x,y,w,hh]=FULL;if(w/hh<ar){const nw=hh*ar;x-=(nw-w)/2;w=nw}else{const nh=w/ar;y-=(nh-hh)/2;hh=nh}return[x,y,w,hh]}
@@ -216,10 +218,10 @@ let sel=null,flt='';
 function select(n){sel=n;document.querySelectorAll('.pl').forEach(p=>p.classList.toggle('sel',+p.dataset.n===n));const v=V[n];if(!v){return}
   const col=v.kind==='L'?`var(--${v.ll})`:v.kind==='S'?`var(--${v.ll[0]})`:v.kind==='C'?'var(--C)':'var(--mute)';
   let who='';if(v.kind==='L')who=`<dt>Landlord</dt><dd>${L[v.ll].name}</dd>`;
-  if(v.kind==='S'){const s=SH.find(s=>s.v.n===n);who=s.parts.map(p=>`<dt><span class="dot" style="background:var(--${p.l.id})"></span>${short(p.l.name)}</dt><dd>${p.p.toFixed(2)}% · ${f2(p.bua)} sq m</dd>`).join('')+`<dt>Excess BUA to landlords</dt><dd class="pos">${f2(s.ex)} sq m</dd>`}
+  if(v.kind==='S'){const s=SH.find(s=>s.v.n===n);who=s.parts.map(p=>`<dt><span class="dot" style="background:var(--${p.l.id})"></span>${short(p.l.name)}</dt><dd>${p.p.toFixed(2)}% · ${f2(p.bua)} sq m · ${f0(p.bua*SFT)} sq ft</dd>`).join('')+`<dt>Excess BUA to landlords</dt><dd class="pos">${f2(s.ex)} sq m · ${f2(s.ex*SFT)} sq ft</dd>`}
   if(v.kind==='C')who=v.bk?`<dt>Customer</dt><dd>${esc(v.bk.c)}</dd><dt>Booked</dt><dd>${v.bk.d}</dd>`:'';if(v.m&&v.ll)who+='<dt>Mortgage villa</dt><dd>Allotted to landlord</dd>';
   $('#detail').innerHTML=`<h3>Villa ${String(n).padStart(2,'0')}</h3><span class="pill" style="background:${col}">${kindName(v)}</span>${v.m?' <span class="pill" style="background:var(--warn)">Mortgaged</span>':''}
-  <dl><dt>Facing</dt><dd>${v.f}</dd><dt>Plot area</dt><dd>${f2(v.syd)} sq yd · ${f2(v.sqm)} sq m</dd><dt>Built-up area</dt><dd>${f2(v.bua)} sq m · ${f0(v.sft)} sq ft</dd><dt>Net BUA + parking</dt><dd>${f2(v.net)} + ${f2(v.park)} sq m</dd>${who}</dl>`}
+  <dl><dt>Facing</dt><dd>${v.f}</dd><dt>Plot area</dt><dd>${f2(v.syd)} sq yd · ${f2(v.sqm)} sq m</dd><dt>Built-up area</dt><dd>${f2(v.bua)} sq m · ${f0(v.sft)} sq ft</dd><dt>Net BUA + parking</dt><dd>${f2(v.net)} + ${f2(v.park)} sq m<small class="sf">${f0(v.net*SFT)} + ${f0(v.park*SFT)} sq ft</small></dd>${who}</dl>`}
 $('#detail').innerHTML='<h3>Tap a villa</h3><p class="sub">Plot area, built-up area and allocation appear here.</p>';
 function match(v,k){return !k||(k==='C'?v.kind==='C':k==='F'?v.kind==='F':k==='MG'?!!v.m:k==='CRM'?!!v.bk:k==='SH'?v.kind==='S':v.ll.includes(k))}
 function setFilter(k){flt=flt===k?'':k;document.querySelectorAll('.pl').forEach(p=>p.classList.toggle('dim',!match(V[p.dataset.n],flt)));document.querySelectorAll('#legend button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===flt))}
@@ -228,32 +230,32 @@ $('#legend').innerHTML=lg.map(g=>`<button data-k="${g[0]}" aria-pressed="false">
 $('#legend').onclick=e=>{const b=e.target.closest('button');if(b)setFilter(b.dataset.k)};
 // ---- landlord table
 const T=k=>D.L.reduce((s,l)=>s+l[k],0);
-$('#lltab').innerHTML=`<thead><tr><th>Landlord</th><th>Documented (gts)</th><th>Submitted (gts)</th><th>Gross BUA earned</th><th>40% entitlement</th><th class="l">Full villas</th><th>Full villa BUA</th><th>Balance</th><th class="l">Shared villa</th><th>Share %</th><th>Total allotted</th><th>Excess BUA</th><th>Excess (sq ft)</th></tr></thead><tbody>`+
-D.L.map(l=>`<tr><td class="w"><span class="dot" style="background:var(--${l.id})"></span>${l.name}</td><td>${l.doc}</td><td>${l.sub}</td><td>${f2(l.gross)}</td><td>${f2(l.ent)}</td><td class="l">${l.full.map(v=>v.n).join(', ')}</td><td>${f2(l.fullBua)}</td><td>${f2(l.bal)}</td><td class="l">${l.sh?'Villa '+l.sh:'None'}</td><td>${l.sh?l.pct.toFixed(2)+'%':''}</td><td>${f2(l.allot)}</td><td class="pos">${f2(l.excess)}</td><td>${f2(l.excess*SFT)}</td></tr>`).join('')+
-`</tbody><tfoot><tr><td>Total, sq m</td><td>${T('doc')}</td><td>${T('sub')}</td><td>${f2(T('gross'))}</td><td>${f2(T('ent'))}</td><td class="l">${cnt('L')} villas</td><td>${f2(T('fullBua'))}</td><td>${f2(T('bal'))}</td><td class="l">${cnt('S')} villas</td><td></td><td>${f2(T('allot'))}</td><td class="pos">${f2(T('excess'))}</td><td>${f2(T('excess')*SFT)}</td></tr></tfoot>`;
+$('#lltab').innerHTML=`<thead><tr><th>Landlord</th><th>Documented (gts)</th><th>Submitted (gts)</th><th>Gross BUA earned (sq m)</th><th>40% entitlement (sq m)</th><th class="l">Full villas</th><th>Full villa BUA (sq m)</th><th>Balance (sq m)</th><th class="l">Shared villa</th><th>Share %</th><th>Total allotted (sq m)</th><th>Excess BUA (sq m)</th></tr></thead><tbody>`+
+D.L.map(l=>`<tr><td class="w"><span class="dot" style="background:var(--${l.id})"></span>${l.name}</td><td>${l.doc}</td><td>${l.sub}</td><td>${both(l.gross)}</td><td>${both(l.ent)}</td><td class="l">${l.full.map(v=>v.n).join(', ')}</td><td>${both(l.fullBua)}</td><td>${both(l.bal)}</td><td class="l">${l.sh?'Villa '+l.sh:'None'}</td><td>${l.sh?l.pct.toFixed(2)+'%':''}</td><td>${both(l.allot)}</td><td class="pos">${both(l.excess)}</td></tr>`).join('')+
+`</tbody><tfoot><tr><td>Total</td><td>${T('doc')}</td><td>${T('sub')}</td><td>${both(T('gross'))}</td><td>${both(T('ent'))}</td><td class="l">${cnt('L')} villas</td><td>${both(T('fullBua'))}</td><td>${both(T('bal'))}</td><td class="l">${cnt('S')} villas</td><td></td><td>${both(T('allot'))}</td><td class="pos">${both(T('excess'))}</td></tr></tfoot>`;
 // ---- shared cards
-$('#shares').innerHTML=SH.map(s=>{const ent=s.parts.map(p=>p.bal/s.v.bua*100);return`<div class="card share"><h3>Villa ${s.v.n} · ${f2(s.v.bua)} sq m BUA</h3>
+$('#shares').innerHTML=SH.map(s=>{const ent=s.parts.map(p=>p.bal/s.v.bua*100);return`<div class="card share"><h3>Villa ${s.v.n} · ${Math.round(s.v.syd)} sq yd plot</h3><div class="row"><span>Built-up area</span><b>${f2(s.v.bua)} sq m · ${f0(s.v.sft)} sq ft</b></div>
 <div class="bar" role="img" aria-label="Split of villa ${s.v.n}"><i style="width:${ent[0]}%;background:var(--${s.parts[0].l.id})"></i><i style="width:${ent[1]}%;background:var(--${s.parts[1].l.id})"></i><i class="x" style="flex:1"></i></div>
-${s.parts.map(p=>`<div class="row"><span><span class="dot" style="background:var(--${p.l.id});margin-top:5px"></span>${short(p.l.name)}</span><b>${p.p.toFixed(2)}%</b></div><div class="row" style="color:var(--mute);font-size:13px"><span>Balance ${f2(p.bal)} + excess ${f2(p.ex)}</span><span>${f2(p.bua)} sq m</span></div>`).join('')}
-<div class="row"><span>Excess BUA given to landlords</span><b class="pos">${f2(s.ex)} sq m</b></div></div>`}).join('');
+${s.parts.map(p=>`<div class="row"><span><span class="dot" style="background:var(--${p.l.id});margin-top:5px"></span>${short(p.l.name)}</span><b>${p.p.toFixed(2)}%</b></div><div class="row" style="color:var(--mute);font-size:13px"><span>Balance ${f2(p.bal)} + excess ${f2(p.ex)} sq m</span><span>${f2(p.bua)} sq m · ${f0(p.bua*SFT)} sq ft</span></div>`).join('')}
+<div class="row"><span>Excess BUA given to landlords</span><b class="pos">${f2(s.ex)} sq m · ${f2(s.ex*SFT)} sq ft</b></div></div>`}).join('');
 // ---- extents + guntas
-$('#exttab').innerHTML=`<thead><tr><th>Parameter</th><th>Guntas</th><th>Sq yd</th><th>Sq m</th></tr></thead><tbody>
-<tr><td class="w">Total land submitted to HMDA</td><td>528.97</td><td>64,005.39</td><td>53,516.66</td></tr>
-<tr><td class="w">Less: 40' approach road widening area removed</td><td class="pos">−3.70</td><td>−447.71</td><td>−374.34</td></tr>
-<tr><td class="w"><b>Balance net extent (107 villas + clubhouse)</b></td><td><b>525.27</b></td><td><b>63,557.68</b></td><td><b>53,142.32</b></td></tr>
-<tr><td class="w">Sanctioned BUA for 107 villas</td><td>381.68</td><td>46,182.77</td><td>38,614.68</td></tr>
-<tr><td class="w">BUA per gunta (BUA ÷ net extent)</td><td></td><td></td><td>73.5139</td></tr>
-<tr><td class="w">Landlord land submitted (of 266 documented)</td><td>261</td><td></td><td></td></tr>
-<tr><td class="w">Landlord 40% entitlement</td><td></td><td></td><td>${f2(T('ent'))}</td></tr></tbody>`;
+$('#exttab').innerHTML=`<thead><tr><th>Parameter</th><th>Guntas</th><th>Sq yd</th><th>Sq m</th><th>Sq ft</th></tr></thead><tbody>
+<tr><td class="w">Total land submitted to HMDA</td><td>528.97</td><td>64,005.39</td><td>53,516.66</td><td>5,76,048</td></tr>
+<tr><td class="w">Less: 40' approach road widening area removed</td><td class="pos">−3.70</td><td>−447.71</td><td>−374.34</td><td>−4,029</td></tr>
+<tr><td class="w"><b>Balance net extent (107 villas + clubhouse)</b></td><td><b>525.27</b></td><td><b>63,557.68</b></td><td><b>53,142.32</b></td><td><b>5,72,019</b></td></tr>
+<tr><td class="w">Sanctioned BUA for 107 villas</td><td>381.68</td><td>46,182.77</td><td>38,614.68</td><td>4,15,645</td></tr>
+<tr><td class="w">BUA per gunta (BUA ÷ net extent)</td><td></td><td></td><td>73.5139</td><td>${(73.5139*SFT).toFixed(2)}</td></tr>
+<tr><td class="w">Landlord land submitted (of 266 documented)</td><td>261</td><td></td><td></td><td></td></tr>
+<tr><td class="w">Landlord 40% entitlement</td><td></td><td>${f2(T('ent')*1.19599)}</td><td>${f2(T('ent'))}</td><td>${f0(T('ent')*SFT)}</td></tr></tbody>`;
 const types=[['250 sq yd',330.65],['267 sq yd East',357.57],['267 sq yd West',359.5],['306 sq yd West',416.37],['306 sq yd East',417.52]],ENT=7674.85;
-$('#gtab').innerHTML='<thead><tr><th>Villa type</th><th>BUA (sq m)</th><th>Villas in entitlement</th><th>Guntas per villa</th></tr></thead><tbody>'+types.map(t=>`<tr><td>${t[0]}</td><td>${f2(t[1])}</td><td>${(ENT/t[1]).toFixed(2)}</td><td>${(261/(ENT/t[1])).toFixed(2)}</td></tr>`).join('')+'</tbody>';
+$('#gtab').innerHTML='<thead><tr><th>Villa type</th><th>BUA (sq m)</th><th>BUA (sq ft)</th><th>Villas in entitlement</th><th>Guntas per villa</th></tr></thead><tbody>'+types.map(t=>`<tr><td>${t[0]}</td><td>${f2(t[1])}</td><td>${f0(t[1]*SFT)}</td><td>${(ENT/t[1]).toFixed(2)}</td><td>${(261/(ENT/t[1])).toFixed(2)}</td></tr>`).join('')+'</tbody>';
 // ---- bookings
 const withU=D.B.filter(b=>b.u),noU=D.B.filter(b=>!b.u),free=D.V.filter(v=>v.kind==='F');
 $('#bksub').textContent=`The CRM list has ${D.B.length} bookings. ${withU.length} carry a villa number and ${noU.length} are waiting for one. ${free.length} villas are not yet allotted, ${free.filter(v=>v.m).length} of them mortgaged.`;
 const bucket=s=>s<258?'235 to 257':s<275?'260 to 269':s<298?'276 to 291':s<312?'300 to 311':'313 and above',order=['235 to 257','260 to 269','276 to 291','300 to 311','313 and above'];
 const tot=[0,0,0,0,0,0];
 $('#demtab').innerHTML='<thead><tr><th>Plot size (sq yd)</th><th>Total villas</th><th>Landlord allocated</th><th>Client booked</th><th>Booking waiting</th><th>Balance available</th><th>Balance that is mortgaged</th></tr></thead><tbody>'+order.map(o=>{const vs=D.V.filter(v=>bucket(v.syd)===o),ll=vs.filter(v=>v.ll).length,cl=vs.filter(v=>v.kind==='C').length,w=noU.filter(b=>bucket(+b.syd)===o).length,fr=vs.filter(v=>v.kind==='F'),bal=fr.length-w,mg=fr.filter(v=>v.m).length;[vs.length,ll,cl,w,bal,mg].forEach((x,i)=>tot[i]+=x);return`<tr><td>${o}</td><td>${vs.length}</td><td>${ll}</td><td>${cl}</td><td>${w}</td><td class="${bal<0?'pos':''}">${bal<0?'−'+(-bal)+' short':bal}</td><td>${mg||''}</td></tr>`}).join('')+`</tbody><tfoot><tr><td>Total</td>${tot.map(x=>`<td>${x||''}</td>`).join('')}</tr></tfoot>`;
-$('#bktab').innerHTML='<thead><tr><th>Villa</th><th class="l">Customer</th><th>Booked</th><th>Plot (sq yd)</th></tr></thead><tbody>'+withU.sort((a,b)=>a.u-b.u).map(b=>`<tr><td>${b.u}</td><td class="l w">${b.c}</td><td>${b.d}</td><td>${Math.round(V[b.u].syd)}</td></tr>`).join('')+'</tbody>';
+$('#bktab').innerHTML='<thead><tr><th>Villa</th><th class="l">Customer</th><th>Booked</th><th>Plot (sq yd)</th><th>BUA (sq m)</th><th>BUA (sq ft)</th></tr></thead><tbody>'+withU.sort((a,b)=>a.u-b.u).map(b=>`<tr><td>${b.u}</td><td class="l w">${b.c}</td><td>${b.d}</td><td>${f2(V[b.u].syd)}</td><td>${f2(V[b.u].bua)}</td><td>${f0(V[b.u].sft)}</td></tr>`).join('')+'</tbody>';
 $('#waittab').innerHTML='<thead><tr><th>Customer</th><th>Booked</th><th>Plot (sq yd)</th><th>BUA (sq ft)</th></tr></thead><tbody>'+noU.map(b=>`<tr><td class="l w">${esc(b.c)}</td><td>${b.d}</td><td>${b.syd??''}</td><td>${b.sft?f0(b.sft):''}</td></tr>`).join('')+'</tbody>';
 // ---- all villas
 $('#fsel').innerHTML='<option value="">All villas</option>'+lg.map(g=>`<option value="${g[0]}">${g[2].replace(' (dashed outline)','')}</option>`).join('');
