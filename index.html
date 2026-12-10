@@ -128,7 +128,7 @@ h1{font-size:40px;font-weight:700}
 <h2>Client bookings and free villas</h2>
 <p class="sub" id="bksub"></p>
 <div class="two">
-<div class="card"><h3>Bookings waiting for a villa number, by plot size</h3><div class="scroll"><table id="demtab"></table></div></div>
+<div class="card"><h3>Villas by plot size</h3><div class="scroll"><table id="demtab"></table></div><p class="note" style="padding:0 12px 12px">Landlord allocated + client booked + booking waiting + balance available = total villas. Landlord allocated includes the 3 shared villas. Booking waiting counts CRM bookings with no villa number, placed in the range they booked. Balance available is the free villas left after those bookings; the 313 and above range is one villa short for a 350 sq yd booking.</p></div>
 <div class="card"><h3>Bookings with a villa number</h3><div class="scroll"><table id="bktab"></table></div></div>
 <div class="card"><h3>Bookings waiting for a villa number</h3><div class="scroll"><table id="waittab"></table></div></div>
 </div>
@@ -250,8 +250,9 @@ $('#gtab').innerHTML='<thead><tr><th>Villa type</th><th>BUA (sq m)</th><th>Villa
 // ---- bookings
 const withU=D.B.filter(b=>b.u),noU=D.B.filter(b=>!b.u),free=D.V.filter(v=>v.kind==='F');
 $('#bksub').textContent=`The CRM list has ${D.B.length} bookings. ${withU.length} carry a villa number and ${noU.length} are waiting for one. ${free.length} villas are not yet allotted, ${free.filter(v=>v.m).length} of them mortgaged.`;
-const bucket=s=>s<258?'250':s<275?'267':s<298?'280 to 291':s<312?'300 to 311':'315 and above',order=['250','267','280 to 291','300 to 311','315 and above'];
-$('#demtab').innerHTML='<thead><tr><th>Plot size (sq yd)</th><th>Bookings waiting</th><th>Free villas</th><th>Free, not mortgaged</th><th>Gap</th></tr></thead><tbody>'+order.map(o=>{const d=noU.filter(b=>bucket(+b.syd)===o).length,fr=free.filter(v=>bucket(v.syd)===o),nm=fr.filter(v=>!v.m).length;return`<tr><td>${o}</td><td>${d}</td><td>${fr.length}</td><td>${nm}</td><td class="${nm-d<0?'pos':''}">${nm-d>0?'+':''}${nm-d}</td></tr>`}).join('')+`</tbody><tfoot><tr><td>Total</td><td>${noU.length}</td><td>${free.length}</td><td>${free.filter(v=>!v.m).length}</td><td>${free.filter(v=>!v.m).length-noU.length}</td></tr></tfoot>`;
+const bucket=s=>s<258?'235 to 257':s<275?'260 to 269':s<298?'276 to 291':s<312?'300 to 311':'313 and above',order=['235 to 257','260 to 269','276 to 291','300 to 311','313 and above'];
+const tot=[0,0,0,0,0,0];
+$('#demtab').innerHTML='<thead><tr><th>Plot size (sq yd)</th><th>Total villas</th><th>Landlord allocated</th><th>Client booked</th><th>Booking waiting</th><th>Balance available</th><th>Balance that is mortgaged</th></tr></thead><tbody>'+order.map(o=>{const vs=D.V.filter(v=>bucket(v.syd)===o),ll=vs.filter(v=>v.ll).length,cl=vs.filter(v=>v.kind==='C').length,w=noU.filter(b=>bucket(+b.syd)===o).length,fr=vs.filter(v=>v.kind==='F'),bal=fr.length-w,mg=fr.filter(v=>v.m).length;[vs.length,ll,cl,w,bal,mg].forEach((x,i)=>tot[i]+=x);return`<tr><td>${o}</td><td>${vs.length}</td><td>${ll}</td><td>${cl}</td><td>${w}</td><td class="${bal<0?'pos':''}">${bal<0?'−'+(-bal)+' short':bal}</td><td>${mg||''}</td></tr>`}).join('')+`</tbody><tfoot><tr><td>Total</td>${tot.map(x=>`<td>${x||''}</td>`).join('')}</tr></tfoot>`;
 $('#bktab').innerHTML='<thead><tr><th>Villa</th><th class="l">Customer</th><th>Booked</th><th>Plot (sq yd)</th></tr></thead><tbody>'+withU.sort((a,b)=>a.u-b.u).map(b=>`<tr><td>${b.u}</td><td class="l w">${b.c}</td><td>${b.d}</td><td>${Math.round(V[b.u].syd)}</td></tr>`).join('')+'</tbody>';
 $('#waittab').innerHTML='<thead><tr><th>Customer</th><th>Booked</th><th>Plot (sq yd)</th><th>BUA (sq ft)</th></tr></thead><tbody>'+noU.map(b=>`<tr><td class="l w">${esc(b.c)}</td><td>${b.d}</td><td>${b.syd??''}</td><td>${b.sft?f0(b.sft):''}</td></tr>`).join('')+'</tbody>';
 // ---- all villas
