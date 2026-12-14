@@ -91,13 +91,15 @@ h1{font-size:40px;font-weight:700}
 .sizes{margin-top:14px}.sizes h3{padding:12px 12px 0}
 #sztab tbody tr{cursor:pointer}#sztab tbody tr:hover td{background:color-mix(in srgb,var(--accent) 8%,transparent)}
 #sztab tr.cur td{background:color-mix(in srgb,var(--accent) 18%,transparent);font-weight:600}
+.fcs{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px}.fcs .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
 #szinfo{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
 #szinfo .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#szinfo .grp b{min-width:150px;font-size:14px}
 .vn{border:1px solid var(--line);background:var(--card);border-radius:4px;padding:3px 8px;cursor:pointer;font-size:13px;min-width:34px}
 </style>
 <div class="card sizes">
-<h3>Villas in each plot size</h3>
-<p class="note" style="padding:0 12px;margin-top:4px">Tap a size to show only those villas on the layout and list their numbers. Tap it again to clear.</p>
+<h3>Villas by facing and plot size</h3>
+<p class="note" style="padding:0 12px;margin-top:4px">Tap a facing, a size, or both, to show only those villas on the layout and list their numbers. Tap again to clear.</p>
+<div id="fcbtn" class="fcs" role="group" aria-label="Facing"></div>
 <div class="scroll"><table id="sztab"></table></div>
 <div id="szinfo" aria-live="polite"></div>
 </div>
@@ -270,16 +272,19 @@ function select(n){sel=n;document.querySelectorAll('.pl').forEach(p=>p.classList
   <dl><dt>Facing</dt><dd>${v.f}</dd><dt>Position</dt><dd>${CORNER.has(v.n)?'Corner villa':'Mid villa'}</dd><dt>Plot area</dt><dd>${f2(v.syd)} sq yd · ${f2(v.sqm)} sq m</dd><dt>Built-up area</dt><dd>${f2(v.bua)} sq m · ${f0(v.sft)} sq ft</dd><dt>Net BUA + parking</dt><dd>${f2(v.net)} + ${f2(v.park)} sq m<small class="sf">${f0(v.net*SFT)} + ${f0(v.park*SFT)} sq ft</small></dd>${who}</dl>`}
 $('#detail').innerHTML='<h3>Tap a villa</h3><p class="sub">Plot area, built-up area and allocation appear here.</p>';
 function match(v,k){return !k||(k==='C'?v.kind==='C':k==='F'?v.kind==='F':k==='B'?v.kind==='B':k==='W'?v.kind==='W':k==='MG'?!!v.m:k==='CRM'?!!v.bk:k==='SH'?v.kind==='S':v.ll.includes(k))}
-let szF=null;
-function applyDim(){document.querySelectorAll('.pl').forEach(p=>{const v=V[p.dataset.n];p.classList.toggle('dim',!(match(v,flt)&&(szF===null||Math.round(v.syd)===szF)))})}
+let szF=null,fcF=null;
+function applyDim(){document.querySelectorAll('.pl').forEach(p=>{const v=V[p.dataset.n];p.classList.toggle('dim',!(match(v,flt)&&(szF===null||Math.round(v.syd)===szF)&&(fcF===null||v.f===fcF)))})}
 function setFilter(k){flt=flt===k?'':k;applyDim();document.querySelectorAll('#legend button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===flt))}
 const SZ=[...new Set(D.V.map(v=>Math.round(v.syd)))].sort((a,b)=>a-b),szCat=[['Landlord allocated',v=>!!v.ll],['Client booked',v=>v.kind==='C'],['Corner blocked',v=>v.kind==='B'],['Empty',v=>v.kind==='F'&&!v.m],['Empty, mortgaged',v=>v.kind==='F'&&!!v.m]];
-const szRows=()=>SZ.map(s=>{const vs=D.V.filter(v=>Math.round(v.syd)===s),ex=[...new Set(vs.map(v=>f2(v.syd)))];return{s,vs,ex,c:szCat.map(c=>vs.filter(c[1]))}});
-function drawSizes(){const R=szRows(),tt=[0,0,0,0,0,0];
+const FC=['East','West','North','North East'].filter(f=>D.V.some(v=>v.f===f));
+const szRows=fc=>SZ.map(s=>{const vs=D.V.filter(v=>Math.round(v.syd)===s&&(fc==null||v.f===fc)),ex=[...new Set(vs.map(v=>f2(v.syd)))];return{s,vs,ex,c:szCat.map(c=>vs.filter(c[1]))}}).filter(r=>r.vs.length);
+function drawSizes(){const R=szRows(fcF),tt=[0,0,0,0,0,0];
+  $('#fcbtn').innerHTML=`<button class="btn" type="button" data-f="" aria-pressed="${fcF===null}">All facings · 107</button>`+FC.map(f=>`<button class="btn" type="button" data-f="${f}" aria-pressed="${fcF===f}">${f} facing · ${D.V.filter(v=>v.f===f).length}</button>`).join('');
   $('#sztab').innerHTML='<thead><tr><th>Plot size (sq yd)</th><th>Exact plot (sq yd)</th><th>Total villas</th>'+szCat.map(c=>`<th>${c[0]}</th>`).join('')+'</tr></thead><tbody>'+R.map(r=>{tt[0]+=r.vs.length;r.c.forEach((x,i)=>tt[i+1]+=x.length);return`<tr data-s="${r.s}" class="${szF===r.s?'cur':''}" tabindex="0"><td>${r.s}</td><td>${r.ex.join(', ')}</td><td>${r.vs.length}</td>${r.c.map(x=>`<td>${x.length||''}</td>`).join('')}</tr>`}).join('')+`</tbody><tfoot><tr><td>Total</td><td></td>${tt.map(x=>`<td>${x||''}</td>`).join('')}</tr></tfoot>`;
-  const r=R.find(r=>r.s===szF);
-  $('#szinfo').innerHTML=r?`<h3 style="font-size:17px">${r.s} sq yd: ${r.vs.length} villa${r.vs.length>1?'s':''}</h3>`+r.c.map((x,i)=>x.length?`<div class="grp"><b>${szCat[i][0]} (${x.length})</b>${x.map(v=>`<button class="vn" type="button" data-n="${v.n}">${v.n}</button>`).join('')}</div>`:'').join(''):''}
+  let r=R.find(r=>r.s===szF);if(!r&&fcF!==null&&szF===null){const vs=D.V.filter(v=>v.f===fcF);r={s:null,vs,c:szCat.map(c=>vs.filter(c[1]))}}
+  $('#szinfo').innerHTML=r?`<h3 style="font-size:17px">${[fcF?fcF+' facing':'',r.s?r.s+' sq yd':''].filter(Boolean).join(', ')}: ${r.vs.length} villa${r.vs.length>1?'s':''}</h3>`+r.c.map((x,i)=>x.length?`<div class="grp"><b>${szCat[i][0]} (${x.length})</b>${x.map(v=>`<button class="vn" type="button" data-n="${v.n}">${v.n}</button>`).join('')}</div>`:'').join(''):''}
 function setSize(s){szF=szF===s?null:s;applyDim();drawSizes()}
+$('#fcbtn').onclick=e=>{const b=e.target.closest('button');if(!b)return;fcF=b.dataset.f?(fcF===b.dataset.f?null:b.dataset.f):null;if(szF!==null&&!szRows(fcF).some(r=>r.s===szF))szF=null;applyDim();drawSizes()};
 $('#sztab').onclick=e=>{const r=e.target.closest('tr[data-s]');if(r)setSize(+r.dataset.s)};
 $('#sztab').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const r=e.target.closest('tr[data-s]');if(r){e.preventDefault();setSize(+r.dataset.s)}}};
 $('#szinfo').onclick=e=>{const b=e.target.closest('.vn');if(b){select(+b.dataset.n);$('#map').scrollIntoView({block:'center'})}};
@@ -384,7 +389,10 @@ async function makeSheet(){const{doc,W,M,INK,GR,today,head,tbl,h3,planPage,finis
   y=tbl({startY:y,margin:top,head:[['Villa','Customer','Booked','Plot (sq yd)','BUA (sq m)','BUA (sq ft)']],body:withU.slice().sort((a,b)=>a.u-b.u).map(b=>[b.u,b.c,b.d,f2(V[b.u].syd),f2(V[b.u].bua),f0(V[b.u].sft)]),columnStyles:R([3,4,5])});
   if(y>190){doc.addPage();y=10}
   y=h3('Villas in each plot size',y+9);
-  y=tbl({startY:y,margin:top,head:[['Plot size (sq yd)','Total','Landlord allocated','Client booked','Corner blocked','Empty','Empty, mortgaged']],body:szRows().map(r=>[r.ex.join(', '),r.vs.length,...r.c.map(x=>x.length?x.length+':  '+x.map(v=>v.n).join(', '):'')]),columnStyles:{0:{cellWidth:24},1:{halign:'right',cellWidth:12}},styles:{fontSize:7.5,cellPadding:1.4,textColor:INK,lineColor:[214,210,200],lineWidth:.2}});
+  y=tbl({startY:y,margin:top,head:[['Plot size (sq yd)','Total','Landlord allocated','Client booked','Corner blocked','Empty','Empty, mortgaged']],body:szRows(null).map(r=>[r.ex.join(', '),r.vs.length,...r.c.map(x=>x.length?x.length+':  '+x.map(v=>v.n).join(', '):'')]),columnStyles:{0:{cellWidth:24},1:{halign:'right',cellWidth:12}},styles:{fontSize:7.5,cellPadding:1.4,textColor:INK,lineColor:[214,210,200],lineWidth:.2}});
+  if(y>235){doc.addPage();y=10}
+  y=h3('Villas by facing',y+9);
+  y=tbl({startY:y,margin:top,head:[['Facing','Total','Landlord allocated','Client booked','Corner blocked','Empty','Empty, mortgaged']],body:FC.map(f=>{const vs=D.V.filter(v=>v.f===f);return[f,vs.length,...szCat.map(c=>{const x=vs.filter(c[1]);return x.length||''})]}),foot:[['Total',107,...szCat.map(c=>D.V.filter(c[1]).length)]],columnStyles:R([1,2,3,4,5,6]),didParseCell:d=>{if(d.section==='foot'&&d.column.index)d.cell.styles.halign='right'}});
   doc.addPage();y=head('Bookings waiting for a villa number',`${noU.length} CRM bookings without a villa number`);
   y=tbl({startY:y+2,margin:top,head:[['#','Customer','Booked','Plot booked (sq yd)','BUA booked (sq ft)']],body:noU.map((b,i)=>[i+1,b.c,b.d,b.syd??'',b.sft?f0(b.sft):'']),columnStyles:R([3,4])});
   doc.addPage();y=head('All villas','Plot area and BUA from the HMDA area statement');
