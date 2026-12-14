@@ -170,7 +170,7 @@ small.sf{display:block;color:var(--mute);font-size:12px}
 <h2>Client bookings and free villas</h2>
 <p class="sub" id="bksub"></p>
 <div class="two">
-<div class="card"><h3>Villas by plot size</h3><div class="scroll"><table id="demtab"></table></div><p class="note" style="padding:0 12px 12px">Landlord allocated + client booked + corner blocked + booking waiting + balance empty = total villas. Landlord allocated includes the 3 shared villas. Corner blocked is the unallotted end villa of each row. Booking waiting counts CRM bookings with no villa number, in the range they booked. Balance empty is the empty mid villas left after those bookings; a short figure means more bookings than empty mid villas in that size.</p></div>
+<div class="card"><h3>Villas by plot size</h3><div class="scroll"><table id="demtab"></table></div><p class="note" style="padding:0 12px 12px">Landlord allocated + client booked + premium plots + booking waiting + balance empty = total villas. Landlord allocated includes the 3 shared villas. Premium plots are the unallotted corner villas, the end villa of each row. Booking waiting counts CRM bookings with no villa number, in the range they booked. Balance empty is the empty mid villas left after those bookings; a short figure means more bookings than empty mid villas in that size.</p></div>
 <div class="card"><h3>Bookings with a villa number</h3><div class="scroll"><table id="bktab"></table></div></div>
 <div class="card"><h3>Bookings waiting for a villa number</h3><div class="scroll"><table id="waittab"></table></div></div>
 </div>
@@ -195,7 +195,7 @@ small.sf{display:block;color:var(--mute);font-size:12px}
 <h2>Note</h2>
 <ul class="card checks">
 <li>The shared percentages and the excess split are worked out on this page from the entitlement figures. They are not stated in the source sheets.</li>
-<li>Corner villas that are not allotted are shown as blocked. A corner villa is the end villa of each row. All other unallotted villas are shown as empty.</li>
+<li>Corner villas that are not allotted are shown as premium plots. A corner villa is the end villa of each row. All other unallotted villas are shown as empty.</li>
 <li>Villas 45 and 46 are mortgage villas that are allotted to landlords. </li>
 </ul>
 </section>
@@ -221,10 +221,10 @@ D.V.forEach(v=>{v.bk=D.B.find(b=>b.u===v.n);v.kind=v.ll.length===2?'S':v.ll?'L':
 // corner villas: the end villa of each row
 const CORNER=new Set([1,4,5,6,7,10,11,14,15,22,23,27,28,30,31,33,34,42,43,51,52,60,61,65,66,69,70,78,79,87,88,98,99,100,101,102,103,104,105,106,107]);
 D.V.forEach(v=>{if(v.kind==='F'&&CORNER.has(v.n))v.kind='B'});
-const kindName=v=>v.kind==='B'?'Blocked corner villa':v.kind==='L'?'Landlord unit':v.kind==='S'?'Landlord shared unit':v.kind==='C'?'Client booked':'Not allotted';
+const kindName=v=>v.kind==='B'?'Premium plot (corner)':v.kind==='L'?'Landlord unit':v.kind==='S'?'Landlord shared unit':v.kind==='C'?'Client booked':'Not allotted';
 // ---- tiles
 const cnt=k=>D.V.filter(v=>v.kind===k).length, mort=D.V.filter(v=>v.m);
-$('#tiles').innerHTML=[[107,'Villas, plus clubhouse'],[cnt('L'),'Landlord full villas'],[cnt('S'),'Landlord shared villas'],[cnt('C'),'Client-booked villas'],[cnt('B'),'Corner villas blocked'],[cnt('F'),'Empty villas'],[mort.length,'Mortgaged to HMDA']].map(t=>`<div class="card tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('');
+$('#tiles').innerHTML=[[107,'Villas, plus clubhouse'],[cnt('L'),'Landlord full villas'],[cnt('S'),'Landlord shared villas'],[cnt('C'),'Client-booked villas'],[cnt('B'),'Premium plots'],[cnt('F'),'Empty villas'],[mort.length,'Mortgaged to HMDA']].map(t=>`<div class="card tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('');
 // ---- map
 const NS='http://www.w3.org/2000/svg', map=$('#map');
 const P=a=>'M'+a.map(p=>p.join(' ')).join('L'), PZ=a=>P(a)+'Z';
@@ -240,7 +240,7 @@ for(const n in GEO.plots){const p=GEO.plots[n],v=V[n];let cx=0,cy=0;p.forEach(q=
   const fill=v.kind==='S'?`url(#g${n})`:v.kind==='L'?`var(--${v.ll})`:v.kind==='C'?'var(--C)':'',bf=v.kind==='B';
   h+=`<path class="pl ${fill||bf?'':'free'}" ${bf?'fill="url(#blk)"':''} data-n="${n}" d="${PZ(p)}" ${fill?`fill="${fill}"`:''}><title>Villa ${n}</title></path>`;
   if(v.m)h+=`<path class="mg" d="${PZ(p)}"/>`;
-  const nb=v.bk||(bf?{c:'BLOCKED'}:null),o=nb?0:1.6;h+=`<g class="t ${fill?'on':''}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${ang.toFixed(1)})"><text class="n" y="${o-4.6}">${String(n).padStart(2,'0')}</text><text class="a" y="${o-0.4}">${Math.round(v.syd)} SYD</text><text class="b" y="${o+3.4}">${f2(v.bua)} SQM</text><text class="b" y="${o+7.1}">${f0(v.sft)} SFT</text>${nb?`<text class="c" y="${o+10.6}">${esc(nb.c.length>19?nb.c.slice(0,18)+'…':nb.c)}</text>`:''}</g>`}
+  const nb=v.bk||(bf?{c:'PREMIUM'}:null),o=nb?0:1.6;h+=`<g class="t ${fill?'on':''}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${ang.toFixed(1)})"><text class="n" y="${o-4.6}">${String(n).padStart(2,'0')}</text><text class="a" y="${o-0.4}">${Math.round(v.syd)} SYD</text><text class="b" y="${o+3.4}">${f2(v.bua)} SQM</text><text class="b" y="${o+7.1}">${f0(v.sft)} SFT</text>${nb?`<text class="c" y="${o+10.6}">${esc(nb.c.length>19?nb.c.slice(0,18)+'…':nb.c)}</text>`:''}</g>`}
 map.innerHTML=h;
 const FULL=[410,100,612,1436];let vb=[...FULL];
 function fitBox(){const r=map.getBoundingClientRect(),ar=r.width/r.height;let[x,y,w,hh]=FULL;if(w/hh<ar){const nw=hh*ar;x-=(nw-w)/2;w=nw}else{const nh=w/ar;y-=(nh-hh)/2;hh=nh}return[x,y,w,hh]}
@@ -275,7 +275,7 @@ function match(v,k){return !k||(k==='C'?v.kind==='C':k==='F'?v.kind==='F':k==='B
 let szF=null,fcF=null;
 function applyDim(){document.querySelectorAll('.pl').forEach(p=>{const v=V[p.dataset.n];p.classList.toggle('dim',!(match(v,flt)&&(szF===null||Math.round(v.syd)===szF)&&(fcF===null||v.f===fcF)))})}
 function setFilter(k){flt=flt===k?'':k;applyDim();document.querySelectorAll('#legend button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===flt))}
-const SZ=[...new Set(D.V.map(v=>Math.round(v.syd)))].sort((a,b)=>a-b),szCat=[['Landlord allocated',v=>!!v.ll],['Client booked',v=>v.kind==='C'],['Corner blocked',v=>v.kind==='B'],['Empty',v=>v.kind==='F'&&!v.m],['Empty, mortgaged',v=>v.kind==='F'&&!!v.m]];
+const SZ=[...new Set(D.V.map(v=>Math.round(v.syd)))].sort((a,b)=>a-b),szCat=[['Landlord allocated',v=>!!v.ll],['Client booked',v=>v.kind==='C'],['Premium plots',v=>v.kind==='B'],['Empty',v=>v.kind==='F'&&!v.m],['Empty, mortgaged',v=>v.kind==='F'&&!!v.m]];
 const FC=['East','West','North','North East'].filter(f=>D.V.some(v=>v.f===f));
 const szRows=fc=>SZ.map(s=>{const vs=D.V.filter(v=>Math.round(v.syd)===s&&(fc==null||v.f===fc)),ex=[...new Set(vs.map(v=>f2(v.syd)))];return{s,vs,ex,c:szCat.map(c=>vs.filter(c[1]))}}).filter(r=>r.vs.length);
 function drawSizes(){const R=szRows(fcF),tt=[0,0,0,0,0,0];
@@ -289,7 +289,7 @@ $('#sztab').onclick=e=>{const r=e.target.closest('tr[data-s]');if(r)setSize(+r.d
 $('#sztab').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const r=e.target.closest('tr[data-s]');if(r){e.preventDefault();setSize(+r.dataset.s)}}};
 $('#szinfo').onclick=e=>{const b=e.target.closest('.vn');if(b){select(+b.dataset.n);$('#map').scrollIntoView({block:'center'})}};
 drawSizes();
-const lg=D.L.map(l=>[l.id,`var(--${l.id})`,short(l.name),l.full.length+(l.sh?' + share':'')]).concat([['SH','linear-gradient(135deg,var(--P) 50%,var(--R) 50%)','Shared villas',cnt('S')],['C','var(--C)','Client-booked villas',cnt('C')],['B','repeating-linear-gradient(45deg,var(--mute) 0 2px,var(--plot) 2px 5px)','Corner villas blocked',cnt('B')],['F','var(--plot)','Empty villas',cnt('F')],['MG','none','Mortgaged (dashed outline)',mort.length]]);
+const lg=D.L.map(l=>[l.id,`var(--${l.id})`,short(l.name),l.full.length+(l.sh?' + share':'')]).concat([['SH','linear-gradient(135deg,var(--P) 50%,var(--R) 50%)','Shared villas',cnt('S')],['C','var(--C)','Client-booked villas',cnt('C')],['B','repeating-linear-gradient(45deg,var(--mute) 0 2px,var(--plot) 2px 5px)','Premium plots',cnt('B')],['F','var(--plot)','Empty villas',cnt('F')],['MG','none','Mortgaged (dashed outline)',mort.length]]);
 $('#legend').innerHTML=lg.map(g=>`<button data-k="${g[0]}" aria-pressed="false"><span class="dot" style="background:${g[1]};${g[0]==='MG'?'border:2px dashed var(--warn)':g[0]==='F'?'border:1px solid var(--ink)':''}"></span>${g[2]}<small>${g[3]}</small></button>`).join('');
 $('#legend').onclick=e=>{const b=e.target.closest('button');if(b)setFilter(b.dataset.k)};
 // ---- landlord table
@@ -315,10 +315,10 @@ const types=[['250 sq yd',330.65],['267 sq yd East',357.57],['267 sq yd West',35
 $('#gtab').innerHTML='<thead><tr><th>Villa type</th><th>BUA (sq m)</th><th>BUA (sq ft)</th><th>Villas in entitlement</th><th>Guntas per villa</th></tr></thead><tbody>'+types.map(t=>`<tr><td>${t[0]}</td><td>${f2(t[1])}</td><td>${f0(t[1]*SFT)}</td><td>${(ENT/t[1]).toFixed(2)}</td><td>${(261/(ENT/t[1])).toFixed(2)}</td></tr>`).join('')+'</tbody>';
 // ---- bookings
 const withU=D.B.filter(b=>b.u),noU=D.B.filter(b=>!b.u),free=D.V.filter(v=>v.kind==='F'||v.kind==='B');
-$('#bksub').textContent=`The CRM list has ${D.B.length} bookings. ${withU.length} carry a villa number and ${noU.length} are waiting for one. ${free.length} villas are not yet allotted: ${cnt('B')} corner villas are blocked and ${cnt('F')} are empty, ${free.filter(v=>v.m).length} of them mortgaged.`;
+$('#bksub').textContent=`The CRM list has ${D.B.length} bookings. ${withU.length} carry a villa number and ${noU.length} are waiting for one. ${free.length} villas are not yet allotted: ${cnt('B')} corner villas are premium plots and ${cnt('F')} are empty, ${free.filter(v=>v.m).length} of them mortgaged.`;
 function sizeTable(){const tot=[0,0,0,0,0,0,0],rows=order.map(o=>{const vs=D.V.filter(v=>bucket(v.syd)===o),ll=vs.filter(v=>v.ll).length,cl=vs.filter(v=>v.kind==='C').length,bl=vs.filter(v=>v.kind==='B').length,w=noU.filter(b=>bucket(+b.syd)===o).length,em=vs.filter(v=>v.kind==='F'),bal=em.length-w,mg=em.filter(v=>v.m).length,r=[vs.length,ll,cl,bl,w,bal,mg];r.forEach((x,i)=>tot[i]+=x);return[o,...r]});return{rows,tot}}
 const ST=sizeTable();
-$('#demtab').innerHTML='<thead><tr><th>Plot size (sq yd)</th><th>Total villas</th><th>Landlord allocated</th><th>Client booked</th><th>Corner blocked</th><th>Booking waiting</th><th>Balance empty</th><th>Empty that is mortgaged</th></tr></thead><tbody>'+ST.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]||''}</td><td>${r[5]}</td><td class="${r[6]<0?'pos':''}">${r[6]<0?'−'+(-r[6])+' short':r[6]}</td><td>${r[7]||''}</td></tr>`).join('')+`</tbody><tfoot><tr><td>Total</td>${ST.tot.map(x=>`<td>${x||''}</td>`).join('')}</tr></tfoot>`;
+$('#demtab').innerHTML='<thead><tr><th>Plot size (sq yd)</th><th>Total villas</th><th>Landlord allocated</th><th>Client booked</th><th>Premium plots</th><th>Booking waiting</th><th>Balance empty</th><th>Empty that is mortgaged</th></tr></thead><tbody>'+ST.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]||''}</td><td>${r[5]}</td><td class="${r[6]<0?'pos':''}">${r[6]<0?'−'+(-r[6])+' short':r[6]}</td><td>${r[7]||''}</td></tr>`).join('')+`</tbody><tfoot><tr><td>Total</td>${ST.tot.map(x=>`<td>${x||''}</td>`).join('')}</tr></tfoot>`;
 $('#bktab').innerHTML='<thead><tr><th>Villa</th><th class="l">Customer</th><th>Booked</th><th>Plot (sq yd)</th><th>BUA (sq m)</th><th>BUA (sq ft)</th></tr></thead><tbody>'+withU.sort((a,b)=>a.u-b.u).map(b=>`<tr><td>${b.u}</td><td class="l w">${b.c}</td><td>${b.d}</td><td>${f2(V[b.u].syd)}</td><td>${f2(V[b.u].bua)}</td><td>${f0(V[b.u].sft)}</td></tr>`).join('')+'</tbody>';
 $('#waittab').innerHTML='<thead><tr><th>Customer</th><th>Booked</th><th>Plot (sq yd)</th><th>BUA (sq ft)</th></tr></thead><tbody>'+noU.map(b=>`<tr><td class="l w">${esc(b.c)}</td><td>${b.d}</td><td>${b.syd??''}</td><td>${b.sft?f0(b.sft):''}</td></tr>`).join('')+'</tbody>';
 // ---- PDF statements
@@ -334,7 +334,7 @@ function planSVG(ids,cl){const on=v=>[...v.ll].some(c=>ids.includes(c))||(cl&&v.
     let best=0,ang=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy;if(d>best+1){best=d;ang=Math.atan2(dy,dx)*180/Math.PI}}
     if(ang>90)ang-=180;if(ang<=-90)ang+=180;if(Math.abs(ang)<3||Math.abs(Math.abs(ang)-90)<3)ang=0;
     const bk=cl&&v.kind==='B';s+=`<path d="${PZ(p)}" fill="${bk?'#d5d8de':hi?(v.kind==='C'?'#4a5468':v.ll.length===2?`url(#p${n})`:HEX[v.ll]):'#fff'}" stroke="#1d2430" stroke-width="${hi?1:.5}"/>`;
-    s+=`<g text-anchor="middle" fill="${hi?'#fff':'#98a2b3'}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${ang.toFixed(1)})">`+(hi?`<text font-size="7" font-weight="700" y="-3.6">${String(n).padStart(2,'0')}</text><text font-size="3.9" y="0.8">${Math.round(v.syd)} SYD</text><text font-size="3.6" font-weight="700" y="4.8">${f2(v.bua)} SQM</text><text font-size="3.6" font-weight="700" y="8.6">${f0(v.sft)} SFT</text>`:`<text font-size="6" font-weight="700" y="${bk?-1.5:0.5}" ${bk?'fill="#475467"':''}>${String(n).padStart(2,'0')}</text><text font-size="3.6" y="${bk?3:5.2}" ${bk?'fill="#475467"':''}>${Math.round(v.syd)} SYD</text>${bk?'<text font-size="3.4" font-weight="700" y="7.4" fill="#475467">BLOCKED</text>':''}`)+'</g>'}
+    s+=`<g text-anchor="middle" fill="${hi?'#fff':'#98a2b3'}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${ang.toFixed(1)})">`+(hi?`<text font-size="7" font-weight="700" y="-3.6">${String(n).padStart(2,'0')}</text><text font-size="3.9" y="0.8">${Math.round(v.syd)} SYD</text><text font-size="3.6" font-weight="700" y="4.8">${f2(v.bua)} SQM</text><text font-size="3.6" font-weight="700" y="8.6">${f0(v.sft)} SFT</text>`:`<text font-size="6" font-weight="700" y="${bk?-1.5:0.5}" ${bk?'fill="#475467"':''}>${String(n).padStart(2,'0')}</text><text font-size="3.6" y="${bk?3:5.2}" ${bk?'fill="#475467"':''}>${Math.round(v.syd)} SYD</text>${bk?'<text font-size="3.4" font-weight="700" y="7.4" fill="#475467">PREMIUM</text>':''}`)+'</g>'}
   return s+'</svg>'}
 const planJPG=(ids,cl)=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);ok(c.toDataURL('image/jpeg',.88))};im.onerror=()=>no(new Error('The layout could not be drawn'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(planSVG(ids,cl))});
 const m2=x=>f2(x)+' sq m',ft=x=>f0(x*SFT)+' sq ft',mf=x=>m2(x)+'  |  '+ft(x);
@@ -346,7 +346,7 @@ function pdfKit(){const{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'
   const planPage=async(ids,title,sub,col,cl)=>{doc.addPage();const y=head(title,sub,col),ih=297-y-12,iw=ih*FULL[2]/FULL[3];doc.addImage(await planJPG(ids,cl),'JPEG',M,y,iw,ih,undefined,'FAST');
     let x=M+iw+6,yy=y+4;doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...INK);doc.text('Key',x,yy);yy+=5;doc.setFont('helvetica','normal');doc.setFontSize(8);
     D.L.filter(l=>ids.includes(l.id)).forEach(l=>{doc.setFillColor(...rgb(HEX[l.id]));doc.rect(x,yy-2.6,3.2,3.2,'F');const ls=doc.splitTextToSize(l.name,W-M-x-5);doc.setTextColor(...INK);doc.text(ls,x+5,yy);yy+=ls.length*3.6;doc.setTextColor(...GR);const vs=doc.splitTextToSize('Villas '+l.full.map(v=>v.n).join(', ')+(l.sh?` + ${l.pct.toFixed(2)}% of villa ${l.sh}`:''),W-M-x-5);doc.text(vs,x+5,yy);yy+=vs.length*3.6+2.5});
-    if(cl){doc.setFillColor(74,84,104);doc.rect(x,yy-2.6,3.2,3.2,'F');doc.setTextColor(...INK);doc.text('Client-booked villas ('+cnt('C')+')',x+5,yy);yy+=5;doc.setFillColor(213,216,222);doc.rect(x,yy-2.6,3.2,3.2,'F');doc.text('Corner villas blocked ('+cnt('B')+')',x+5,yy);yy+=5;doc.setDrawColor(29,36,48);doc.setLineWidth(.2);doc.rect(x,yy-2.6,3.2,3.2,'S');doc.text('Empty villas ('+cnt('F')+')',x+5,yy);yy+=6}
+    if(cl){doc.setFillColor(74,84,104);doc.rect(x,yy-2.6,3.2,3.2,'F');doc.setTextColor(...INK);doc.text('Client-booked villas ('+cnt('C')+')',x+5,yy);yy+=5;doc.setFillColor(213,216,222);doc.rect(x,yy-2.6,3.2,3.2,'F');doc.text('Premium plots ('+cnt('B')+')',x+5,yy);yy+=5;doc.setDrawColor(29,36,48);doc.setLineWidth(.2);doc.rect(x,yy-2.6,3.2,3.2,'S');doc.text('Empty villas ('+cnt('F')+')',x+5,yy);yy+=6}
     doc.setTextColor(...GR);doc.text(doc.splitTextToSize('A two-colour villa is shared between two landlords. Other villas are shown in outline. Each highlighted villa shows plot area in sq yd and BUA in sq m and sq ft.',W-M-x),x,yy+2)};
   const finish=()=>{const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...GR);doc.text('EDGE landlord allocation',M,291);doc.text(`Page ${p} of ${n}`,W-M,291,{align:'right'})}return doc};
   return{doc,W,M,INK,GR,today,head,tbl,h3,planPage,finish}}
@@ -375,30 +375,30 @@ async function makePDF(sel){const{doc,W,M,INK,GR,today,head,tbl,h3,planPage,fini
 async function makeSheet(){const{doc,W,M,INK,GR,today,head,tbl,h3,planPage,finish}=pdfKit(),top={top:16,left:M,right:M,bottom:14};
   let y=head('EDGE allocation sheet',`107 villas + clubhouse  |  40% landlord : 60% developer  |  ${today}`);
   y=h3('Villa count',y+4);
-  y=tbl({startY:y,head:[['Total villas','Landlord full villas','Landlord shared villas','Client-booked villas','Corner villas blocked','Empty villas','Mortgaged to HMDA']],body:[[107,cnt('L'),cnt('S'),cnt('C'),cnt('B'),cnt('F'),mort.length]],styles:{halign:'center',fontSize:10,cellPadding:2.2,textColor:INK,lineColor:[214,210,200],lineWidth:.2}});
+  y=tbl({startY:y,head:[['Total villas','Landlord full villas','Landlord shared villas','Client-booked villas','Premium plots','Empty villas','Mortgaged to HMDA']],body:[[107,cnt('L'),cnt('S'),cnt('C'),cnt('B'),cnt('F'),mort.length]],styles:{halign:'center',fontSize:10,cellPadding:2.2,textColor:INK,lineColor:[214,210,200],lineWidth:.2}});
   y=h3('Shared villas and share percentage',y+9);
   y=tbl({startY:y,head:[['Villa','Plot (sq yd)','BUA','Landlord','Balance entitlement','Share %','BUA in this villa','Excess BUA']],body:SH.flatMap(s=>s.parts.map((p,i)=>[i?'':s.v.n,i?'':f2(s.v.syd),i?'':m2(s.v.bua)+'\n'+f0(s.v.sft)+' sq ft',p.l.name,m2(p.bal)+'\n'+ft(p.bal),p.p.toFixed(2)+'%',m2(p.bua)+'\n'+ft(p.bua),i?'':m2(s.ex)+'\n'+f2(s.ex*SFT)+' sq ft'])),columnStyles:Object.assign({3:{cellWidth:42}},R([1,5])),styles:{fontSize:8,cellPadding:1.6,textColor:INK,lineColor:[214,210,200],lineWidth:.2}});
   y=h3('Land extent',y+9);
   y=tbl({startY:y,head:[['Parameter','Guntas','Sq yd','Sq m','Sq ft']],body:[['Total land submitted to HMDA','528.97','64,005.39','53,516.66','5,76,048'],["Less: 40' approach road widening area removed",'-3.70','-447.71','-374.34','-4,029'],['Balance net extent (107 villas + clubhouse)','525.27','63,557.68','53,142.32','5,72,019'],['Sanctioned BUA for 107 villas','381.68','46,182.77','38,614.68','4,15,645'],['BUA per gunta (BUA / net extent)','','','73.5139','791.30'],['Landlord land submitted (of 266 documented)','261','','',''],['Landlord 40% entitlement','',f2(T('ent')*1.19599),f2(T('ent')),f0(T('ent')*SFT)]],columnStyles:R([1,2,3,4])});
   y=h3('Guntas per villa',y+9);
   y=tbl({startY:y,head:[['Villa type','BUA (sq m)','BUA (sq ft)','Villas in entitlement','Guntas per villa']],body:types.map(t=>[t[0],f2(t[1]),f0(t[1]*SFT),(ENT/t[1]).toFixed(2),(261/(ENT/t[1])).toFixed(2)]),columnStyles:R([1,2,3,4])});
-  doc.addPage();y=head('Client bookings and free villas',`${D.B.length} CRM bookings: ${withU.length} with a villa number, ${noU.length} waiting  |  ${cnt('B')} corner villas blocked, ${cnt('F')} empty`);
+  doc.addPage();y=head('Client bookings and free villas',`${D.B.length} CRM bookings: ${withU.length} with a villa number, ${noU.length} waiting  |  ${cnt('B')} premium plots, ${cnt('F')} empty`);
   y=h3('Villas by plot size',y+4);
-  y=tbl({startY:y,head:[['Plot size (sq yd)','Total villas','Landlord allocated','Client booked','Corner blocked','Booking waiting','Balance empty','Empty that is mortgaged']],body:ST.rows.map(r=>[r[0],r[1],r[2],r[3],r[4]||'',r[5],r[6]<0?(-r[6])+' short':r[6],r[7]||'']),foot:[['Total',...ST.tot.map(x=>x||'')]],columnStyles:R([1,2,3,4,5,6,7]),didParseCell:d=>{if(d.section==='foot'&&d.column.index)d.cell.styles.halign='right'}});
+  y=tbl({startY:y,head:[['Plot size (sq yd)','Total villas','Landlord allocated','Client booked','Premium plots','Booking waiting','Balance empty','Empty that is mortgaged']],body:ST.rows.map(r=>[r[0],r[1],r[2],r[3],r[4]||'',r[5],r[6]<0?(-r[6])+' short':r[6],r[7]||'']),foot:[['Total',...ST.tot.map(x=>x||'')]],columnStyles:R([1,2,3,4,5,6,7]),didParseCell:d=>{if(d.section==='foot'&&d.column.index)d.cell.styles.halign='right'}});
   y=h3('Bookings with a villa number',y+9);
   y=tbl({startY:y,margin:top,head:[['Villa','Customer','Booked','Plot (sq yd)','BUA (sq m)','BUA (sq ft)']],body:withU.slice().sort((a,b)=>a.u-b.u).map(b=>[b.u,b.c,b.d,f2(V[b.u].syd),f2(V[b.u].bua),f0(V[b.u].sft)]),columnStyles:R([3,4,5])});
   if(y>190){doc.addPage();y=10}
   y=h3('Villas in each plot size',y+9);
-  y=tbl({startY:y,margin:top,head:[['Plot size (sq yd)','Total','Landlord allocated','Client booked','Corner blocked','Empty','Empty, mortgaged']],body:szRows(null).map(r=>[r.ex.join(', '),r.vs.length,...r.c.map(x=>x.length?x.length+':  '+x.map(v=>v.n).join(', '):'')]),columnStyles:{0:{cellWidth:24},1:{halign:'right',cellWidth:12}},styles:{fontSize:7.5,cellPadding:1.4,textColor:INK,lineColor:[214,210,200],lineWidth:.2}});
+  y=tbl({startY:y,margin:top,head:[['Plot size (sq yd)','Total','Landlord allocated','Client booked','Premium plots','Empty','Empty, mortgaged']],body:szRows(null).map(r=>[r.ex.join(', '),r.vs.length,...r.c.map(x=>x.length?x.length+':  '+x.map(v=>v.n).join(', '):'')]),columnStyles:{0:{cellWidth:24},1:{halign:'right',cellWidth:12}},styles:{fontSize:7.5,cellPadding:1.4,textColor:INK,lineColor:[214,210,200],lineWidth:.2}});
   if(y>235){doc.addPage();y=10}
   y=h3('Villas by facing',y+9);
-  y=tbl({startY:y,margin:top,head:[['Facing','Total','Landlord allocated','Client booked','Corner blocked','Empty','Empty, mortgaged']],body:FC.map(f=>{const vs=D.V.filter(v=>v.f===f);return[f,vs.length,...szCat.map(c=>{const x=vs.filter(c[1]);return x.length||''})]}),foot:[['Total',107,...szCat.map(c=>D.V.filter(c[1]).length)]],columnStyles:R([1,2,3,4,5,6]),didParseCell:d=>{if(d.section==='foot'&&d.column.index)d.cell.styles.halign='right'}});
+  y=tbl({startY:y,margin:top,head:[['Facing','Total','Landlord allocated','Client booked','Premium plots','Empty','Empty, mortgaged']],body:FC.map(f=>{const vs=D.V.filter(v=>v.f===f);return[f,vs.length,...szCat.map(c=>{const x=vs.filter(c[1]);return x.length||''})]}),foot:[['Total',107,...szCat.map(c=>D.V.filter(c[1]).length)]],columnStyles:R([1,2,3,4,5,6]),didParseCell:d=>{if(d.section==='foot'&&d.column.index)d.cell.styles.halign='right'}});
   doc.addPage();y=head('Bookings waiting for a villa number',`${noU.length} CRM bookings without a villa number`);
   y=tbl({startY:y+2,margin:top,head:[['#','Customer','Booked','Plot booked (sq yd)','BUA booked (sq ft)']],body:noU.map((b,i)=>[i+1,b.c,b.d,b.syd??'',b.sft?f0(b.sft):'']),columnStyles:R([3,4])});
   doc.addPage();y=head('All villas','Plot area and BUA from the HMDA area statement');
   const who=v=>v.kind==='L'?L[v.ll].name:v.kind==='S'?SH.find(s=>s.v.n===v.n).parts.map(p=>short(p.l.name)+' '+p.p.toFixed(1)+'%').join(' + '):v.kind==='W'?v.pb.c:v.kind==='C'?(v.bk?v.bk.c:'Client booked'):'';
   tbl({startY:y+2,margin:top,head:[['Villa','Facing','Plot (sq yd)','Plot (sq m)','BUA (sq m)','BUA (sq ft)','Mortgage','Allocation','Name']],body:D.V.map(v=>[v.n,v.f,f2(v.syd),f2(v.sqm),f2(v.bua),f0(v.sft),v.m?'Yes':'No',kindName(v),who(v)]),foot:[['107','','29,257.20','24,462.75','38,614.68','4,15,645','','','']],showFoot:'lastPage',columnStyles:Object.assign({8:{cellWidth:48}},R([2,3,4,5])),styles:{fontSize:7.5,cellPadding:1.3,textColor:INK,lineColor:[214,210,200],lineWidth:.2},didParseCell:d=>{if(d.section==='foot'&&d.column.index>1&&d.column.index<6)d.cell.styles.halign='right'}});
-  await planPage(D.L.map(l=>l.id),'Layout: landlord and client-booked villas','Landlord villas by landlord colour; client-booked dark grey; blocked corner villas light grey; empty villas white',null,true);
+  await planPage(D.L.map(l=>l.id),'Layout: landlord and client-booked villas','Landlord villas by landlord colour; client-booked dark grey; premium plots light grey; empty villas white',null,true);
   return finish()}
 async function runPDF(btn,make,name,done){const msg=$('#pdfmsg');if(!window.jspdf){msg.textContent='The PDF tool did not load. Reload the page and try again.';return}
   btn.disabled=true;msg.textContent='Preparing the PDF…';
