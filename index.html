@@ -179,7 +179,7 @@ small.sf{display:block;color:var(--mute);font-size:12px}
 <h2>Note</h2>
 <ul class="card checks">
 <li>The shared percentages and the excess split are worked out on this page from the entitlement figures. They are not stated in the source sheets.</li>
-<li>Villa numbers for the waiting bookings are proposed by Ankura Homes and are not confirmed allotments. Each booking gets a free mid villa in the plot size it booked, nearest in size, with the earliest booking choosing first. Corner villas (the end villa of each row) and mortgaged villas 47 to 50 are left out.</li>
+<li>Villa numbers for the waiting bookings are proposed by Ankura Homes and are not confirmed allotments. Each booking gets a free mid villa in the plot size it booked, nearest in size, with the earliest booking choosing first. Corner villas (the end villa of each row) and mortgaged villas 47 to 50 are left out, except corner villa 27, which is given to V Srinivas because it is the only free villa of the size booked. P Aditya Bhaskar, who booked 350 sq yd, is given villa 74 (267 sq yd, 357.57 sq m BUA).</li>
 <li>Villas 45 and 46 are mortgage villas that are allotted to landlords. </li>
 </ul>
 </section>
@@ -208,6 +208,8 @@ D.B.filter(b=>!b.u).slice().sort((a,b)=>a.iso<b.iso?-1:a.iso>b.iso?1:0).forEach(
   c.sort((x,y)=>Math.abs(x.syd-b.syd)-Math.abs(y.syd-b.syd)||Math.abs(x.sft-(b.sft||x.sft))-Math.abs(y.sft-(b.sft||y.sft))||x.n-y.n);const v=c[0];v.kind='W';v.pb=b;b.pv=v.n});
 // fixed request: P Aditya Bhaskar takes a mid villa of the 357.57 sq m BUA type
 D.B.filter(b=>!b.u&&!b.pv&&/Aditya Bhaskar/i.test(b.c)).forEach(b=>{const v=D.V.find(v=>v.kind==='F'&&!v.m&&!CORNER.has(v.n)&&Math.abs(v.bua-357.57)<.01);if(v){v.kind='W';v.pb=b;b.pv=v.n;b.why=''}});
+// fixed request: V Srinivas takes corner villa 27, the only free villa of the size booked
+D.B.filter(b=>!b.u&&!b.pv&&b.c.trim()==='V Srinivas').forEach(b=>{const v=V[27];if(v.kind==='F'){v.kind='W';v.pb=b;b.pv=27;b.why=''}});
 const kindName=v=>v.kind==='W'?'Proposed by Ankura Homes':v.kind==='L'?'Landlord unit':v.kind==='S'?'Landlord shared unit':v.kind==='C'?'Client booked':'Not allotted';
 // ---- tiles
 const cnt=k=>D.V.filter(v=>v.kind===k).length, mort=D.V.filter(v=>v.m);
@@ -286,7 +288,7 @@ const types=[['250 sq yd',330.65],['267 sq yd East',357.57],['267 sq yd West',35
 $('#gtab').innerHTML='<thead><tr><th>Villa type</th><th>BUA (sq m)</th><th>BUA (sq ft)</th><th>Villas in entitlement</th><th>Guntas per villa</th></tr></thead><tbody>'+types.map(t=>`<tr><td>${t[0]}</td><td>${f2(t[1])}</td><td>${f0(t[1]*SFT)}</td><td>${(ENT/t[1]).toFixed(2)}</td><td>${(261/(ENT/t[1])).toFixed(2)}</td></tr>`).join('')+'</tbody>';
 // ---- bookings
 const withU=D.B.filter(b=>b.u),noU=D.B.filter(b=>!b.u),free=D.V.filter(v=>v.kind==='F'||v.kind==='W');
-$('#bksub').textContent=`The CRM list has ${D.B.length} bookings. ${withU.length} carry a villa number and ${noU.length} are waiting for one. ${free.length} villas are not yet allotted, ${free.filter(v=>v.m).length} of them mortgaged. ${cnt('W')} waiting bookings have a mid villa proposed by Ankura Homes in the size they booked; no corner villa is proposed.${noU.some(b=>!b.pv)?' '+noU.filter(b=>!b.pv).length+' could not be placed.':''}`;
+$('#bksub').textContent=`The CRM list has ${D.B.length} bookings. ${withU.length} carry a villa number and ${noU.length} are waiting for one. ${free.length} villas are not yet allotted, ${free.filter(v=>v.m).length} of them mortgaged. ${cnt('W')} waiting bookings have a mid villa proposed by Ankura Homes ${[...CORNER].some(n=>V[n].kind==='W')?'. All are mid villas except corner villa '+[...CORNER].filter(n=>V[n].kind==='W').join(', ')+'.':'; no corner villa is proposed.'}${noU.some(b=>!b.pv)?' '+noU.filter(b=>!b.pv).length+' could not be placed.':''}`;
 const tot=[0,0,0,0,0,0];
 $('#demtab').innerHTML='<thead><tr><th>Plot size (sq yd)</th><th>Total villas</th><th>Landlord allocated</th><th>Client booked</th><th>Booking waiting</th><th>Balance available</th><th>Balance that is mortgaged</th></tr></thead><tbody>'+order.map(o=>{const vs=D.V.filter(v=>bucket(v.syd)===o),ll=vs.filter(v=>v.ll).length,cl=vs.filter(v=>v.kind==='C').length,w=noU.filter(b=>bucket(b.pv?V[b.pv].syd:+b.syd)===o).length,fr=vs.filter(v=>v.kind==='F'||v.kind==='W'),bal=fr.length-w,mg=fr.filter(v=>v.m).length;[vs.length,ll,cl,w,bal,mg].forEach((x,i)=>tot[i]+=x);return`<tr><td>${o}</td><td>${vs.length}</td><td>${ll}</td><td>${cl}</td><td>${w}</td><td class="${bal<0?'pos':''}">${bal<0?'−'+(-bal)+' short':bal}</td><td>${mg||''}</td></tr>`}).join('')+`</tbody><tfoot><tr><td>Total</td>${tot.map(x=>`<td>${x||''}</td>`).join('')}</tr></tfoot>`;
 $('#bktab').innerHTML='<thead><tr><th>Villa</th><th class="l">Customer</th><th>Booked</th><th>Plot (sq yd)</th><th>BUA (sq m)</th><th>BUA (sq ft)</th></tr></thead><tbody>'+withU.sort((a,b)=>a.u-b.u).map(b=>`<tr><td>${b.u}</td><td class="l w">${b.c}</td><td>${b.d}</td><td>${f2(V[b.u].syd)}</td><td>${f2(V[b.u].bua)}</td><td>${f0(V[b.u].sft)}</td></tr>`).join('')+'</tbody>';
