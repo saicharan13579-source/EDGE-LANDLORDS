@@ -61,6 +61,7 @@ h1{font-size:40px;font-weight:700}
 .legend button{display:flex;align-items:center;gap:0;text-align:left;border:0;background:none;padding:6px 6px;border-radius:4px;cursor:pointer;font-size:14px;line-height:1.25}
 .legend button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .legend small{margin-left:auto;padding-left:8px;color:var(--mute)}
+.selbox{padding:12px;display:flex;flex-direction:column;gap:8px}.selbox .selhint,#selmsg{font-size:13px;color:var(--mute)}#selmsg:empty{display:none}
 .detail{padding:14px}.detail h3{font-size:30px}.detail dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:10px 0 0}
 .detail dt{color:var(--mute);font-size:13px}.detail dd{margin:0;text-align:right;font-weight:500}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;color:#fff;margin-top:6px}
@@ -85,6 +86,7 @@ h1{font-size:40px;font-weight:700}
 <div class="side">
 <div class="card detail" id="detail" aria-live="polite"></div>
 <div class="card legend" id="legend"></div>
+<div class="card selbox"><b id="seltxt">All villas · 107</b><button class="btn pri" id="pdfsel" type="button">Download this selection as PDF</button><span id="selmsg" role="status"></span><span class="selhint">Pick a name in the key, or a facing or plot size below the layout. The PDF lists every selected villa with its details and shows them on the layout plan.</span></div>
 </div>
 </div>
 <style>
@@ -222,7 +224,7 @@ D.V.forEach(v=>{v.bk=D.B.find(b=>b.u===v.n);v.kind=v.ll.length===2?'S':v.ll?'L':
 const CORNER=new Set([1,4,5,6,7,10,11,14,15,22,23,27,28,30,31,33,34,42,43,51,52,60,61,65,66,69,70,78,79,87,88,98,99,100,101,102,103,104,105,106,107]);
 const PREMIUM_EXTRA=[3,25,26];
 D.V.forEach(v=>{if(v.kind==='F'&&(CORNER.has(v.n)||PREMIUM_EXTRA.includes(v.n)))v.kind='B'});
-const kindName=v=>v.kind==='B'?(CORNER.has(v.n)?'Premium plot (corner)':'Premium plot'):v.kind==='L'?'Landlord unit':v.kind==='S'?'Landlord shared unit':v.kind==='C'?'Client booked':'Not allotted';
+const kindName=v=>v.kind==='B'?(CORNER.has(v.n)?'Premium plot (corner)':'Premium plot'):v.kind==='L'?'Landlord unit':v.kind==='S'?'Landlord shared unit':v.kind==='C'?'Client booked':'Empty villa';
 // ---- tiles
 const cnt=k=>D.V.filter(v=>v.kind===k).length, mort=D.V.filter(v=>v.m);
 $('#tiles').innerHTML=[[107,'Villas, plus clubhouse'],[cnt('L'),'Landlord full villas'],[cnt('S'),'Landlord shared villas'],[cnt('C'),'Client-booked villas'],[cnt('B'),'Premium plots'],[cnt('F'),'Empty villas'],[mort.length,'Mortgaged to HMDA']].map(t=>`<div class="card tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('');
@@ -274,7 +276,9 @@ function select(n){sel=n;document.querySelectorAll('.pl').forEach(p=>p.classList
 $('#detail').innerHTML='<h3>Tap a villa</h3><p class="sub">Plot area, built-up area and allocation appear here.</p>';
 function match(v,k){return !k||(k==='C'?v.kind==='C':k==='F'?v.kind==='F':k==='B'?v.kind==='B':k==='W'?v.kind==='W':k==='MG'?!!v.m:k==='CRM'?!!v.bk:k==='SH'?v.kind==='S':v.ll.includes(k))}
 let szF=null,fcF=null;
-function applyDim(){document.querySelectorAll('.pl').forEach(p=>{const v=V[p.dataset.n];p.classList.toggle('dim',!(match(v,flt)&&(szF===null||Math.round(v.syd)===szF)&&(fcF===null||v.f===fcF)))})}
+const inSel=v=>match(v,flt)&&(szF===null||Math.round(v.syd)===szF)&&(fcF===null||v.f===fcF);
+const selDesc=()=>{const a=[];if(flt){const g=lg.find(g=>g[0]===flt);a.push(D.L.some(l=>l.id===flt)?L[flt].name:g[2].replace(' (dashed outline)',''))}if(fcF)a.push(fcF+' facing');if(szF!==null)a.push(szF+' sq yd');return a.length?a.join(' · '):'All villas'};
+function applyDim(){document.querySelectorAll('.pl').forEach(p=>p.classList.toggle('dim',!inSel(V[p.dataset.n])));const n=D.V.filter(inSel).length,e=document.getElementById('seltxt');if(e)e.textContent=selDesc()+' · '+n+(n===1?' villa':' villas')}
 function setFilter(k){flt=flt===k?'':k;applyDim();document.querySelectorAll('#legend button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===flt))}
 const SZ=[...new Set(D.V.map(v=>Math.round(v.syd)))].sort((a,b)=>a-b),szCat=[['Landlord allocated',v=>!!v.ll],['Client booked',v=>v.kind==='C'],['Premium plots',v=>v.kind==='B'],['Empty',v=>v.kind==='F'&&!v.m],['Empty, mortgaged',v=>v.kind==='F'&&!!v.m]];
 const FC=['East','West','North','North East'].filter(f=>D.V.some(v=>v.f===f));
@@ -337,7 +341,20 @@ function planSVG(ids,cl){const on=v=>[...v.ll].some(c=>ids.includes(c))||(cl&&v.
     const bk=cl&&v.kind==='B';s+=`<path d="${PZ(p)}" fill="${bk?'#d5d8de':hi?(v.kind==='C'?'#4a5468':v.ll.length===2?`url(#p${n})`:HEX[v.ll]):'#fff'}" stroke="#1d2430" stroke-width="${hi?1:.5}"/>`;
     s+=`<g text-anchor="middle" fill="${hi?'#fff':'#98a2b3'}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${ang.toFixed(1)})">`+(hi?`<text font-size="7" font-weight="700" y="-3.6">${String(n).padStart(2,'0')}</text><text font-size="3.9" y="0.8">${Math.round(v.syd)} SYD</text><text font-size="3.6" font-weight="700" y="4.8">${f2(v.bua)} SQM</text><text font-size="3.6" font-weight="700" y="8.6">${f0(v.sft)} SFT</text>`:`<text font-size="6" font-weight="700" y="${bk?-1.5:0.5}" ${bk?'fill="#475467"':''}>${String(n).padStart(2,'0')}</text><text font-size="3.6" y="${bk?3:5.2}" ${bk?'fill="#475467"':''}>${Math.round(v.syd)} SYD</text>${bk?'<text font-size="3.4" font-weight="700" y="7.4" fill="#475467">PREMIUM</text>':''}`)+'</g>'}
   return s+'</svg>'}
-const planJPG=(ids,cl)=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);ok(c.toDataURL('image/jpeg',.88))};im.onerror=()=>no(new Error('The layout could not be drawn'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(planSVG(ids,cl))});
+const svgJPG=svg=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);ok(c.toDataURL('image/jpeg',.88))};im.onerror=()=>no(new Error('The layout could not be drawn'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+const planJPG=(ids,cl)=>svgJPG(planSVG(ids,cl));
+const whoOf=v=>v.kind==='L'?L[v.ll].name:v.kind==='S'?SH.find(s=>s.v.n===v.n).parts.map(p=>short(p.l.name)+' '+p.p.toFixed(1)+'%').join(' + '):v.kind==='C'?(v.bk?v.bk.c:'Client booked'):'';
+const KCOL={C:['#4a5468','#fff'],B:['#d5d8de','#344054'],F:['#dff0ee','#134e4a']};
+function selSVG(set){let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${FULL.join(' ')}" width="2000" height="${Math.round(2000*FULL[3]/FULL[2])}" font-family="Arial,Helvetica,sans-serif"><rect x="${FULL[0]}" y="${FULL[1]}" width="${FULL[2]}" height="${FULL[3]}" fill="#fff"/><defs>`;
+  SH.forEach(x=>{s+=`<linearGradient id="p${x.v.n}" x1="0" y1="0" x2="1" y2="1"><stop offset="${x.parts[0].p}%" stop-color="${HEX[x.parts[0].l.id]}"/><stop offset="${x.parts[0].p}%" stop-color="${HEX[x.parts[1].l.id]}"/></linearGradient>`});
+  s+=`</defs><path d="${GEO.green.map(PZ).join('')}" fill="#dcecd6" stroke="#8fbf82" stroke-width=".4"/><path d="${GEO.water.map(P).join('')}" fill="none" stroke="#8fb8de" stroke-width="1.6"/><path d="${GEO.lines.map(P).join('')}" fill="none" stroke="#1d2430" stroke-width=".5" opacity=".7"/><path d="${GEO.bnd.map(P).join('')}" fill="none" stroke="#1d2430" stroke-width="1.4" stroke-linejoin="round"/>`;
+  GEO.labels.filter(l=>!(l.k==='r'&&l.y>1400&&l.x<700)).forEach(l=>{s+=`<text text-anchor="middle" font-size="${l.k==='s'?9:4.4}" font-weight="${l.k==='s'?700:400}" fill="${l.k==='s'?'#1d2430':'#667085'}" transform="translate(${l.x} ${l.y+1.5}) rotate(${l.r})">${l.t==='AMENITIES'?'CLUBHOUSE G+3':l.t}</text>`});
+  for(const n in GEO.plots){const p=GEO.plots[n],v=V[n],hi=set.has(+n);let cx=0,cy=0;p.forEach(q=>{cx+=q[0];cy+=q[1]});cx/=p.length;cy/=p.length;
+    let best=0,ang=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy;if(d>best+1){best=d;ang=Math.atan2(dy,dx)*180/Math.PI}}
+    if(ang>90)ang-=180;if(ang<=-90)ang+=180;if(Math.abs(ang)<3||Math.abs(Math.abs(ang)-90)<3)ang=0;
+    const fill=!hi?'#fff':v.ll.length===2?`url(#p${n})`:v.ll?HEX[v.ll]:KCOL[v.kind][0],tc=!hi?'#b0b7c3':v.ll?'#fff':KCOL[v.kind][1];
+    s+=`<path d="${PZ(p)}" fill="${fill}" stroke="#1d2430" stroke-width="${hi?1:.5}"/><g text-anchor="middle" fill="${tc}" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${ang.toFixed(1)})">`+(hi?`<text font-size="7" font-weight="700" y="-3.6">${String(n).padStart(2,'0')}</text><text font-size="3.9" y="0.8">${Math.round(v.syd)} SYD</text><text font-size="3.6" font-weight="700" y="4.8">${f2(v.bua)} SQM</text><text font-size="3.6" font-weight="700" y="8.6">${f0(v.sft)} SFT</text>`:`<text font-size="5.5" font-weight="700" y="2">${String(n).padStart(2,'0')}</text>`)+'</g>'}
+  return s+'</svg>'}
 const m2=x=>f2(x)+' sq m',ft=x=>f0(x*SFT)+' sq ft',mf=x=>m2(x)+'  |  '+ft(x);
 function pdfKit(){const{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=210,M=14,INK=[29,36,48],GR=[102,112,133];
   const today=new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
@@ -401,7 +418,24 @@ async function makeSheet(){const{doc,W,M,INK,GR,today,head,tbl,h3,planPage,finis
   tbl({startY:y+2,margin:top,head:[['Villa','Facing','Plot (sq yd)','Plot (sq m)','BUA (sq m)','BUA (sq ft)','Mortgage','Allocation','Name']],body:D.V.map(v=>[v.n,v.f,f2(v.syd),f2(v.sqm),f2(v.bua),f0(v.sft),v.m?'Yes':'No',kindName(v),who(v)]),foot:[['107','','29,257.20','24,462.75','38,614.68','4,15,645','','','']],showFoot:'lastPage',columnStyles:Object.assign({8:{cellWidth:48}},R([2,3,4,5])),styles:{fontSize:7.5,cellPadding:1.3,textColor:INK,lineColor:[214,210,200],lineWidth:.2},didParseCell:d=>{if(d.section==='foot'&&d.column.index>1&&d.column.index<6)d.cell.styles.halign='right'}});
   await planPage(D.L.map(l=>l.id),'Layout: landlord and client-booked villas','Landlord villas by landlord colour; client-booked dark grey; premium plots light grey; empty villas white',null,true);
   return finish()}
-async function runPDF(btn,make,name,done){const msg=$('#pdfmsg');if(!window.jspdf){msg.textContent='The PDF tool did not load. Reload the page and try again.';return}
+async function makeSel(){const{doc,W,M,INK,GR,today,head,tbl,h3,finish}=pdfKit(),top={top:16,left:M,right:M,bottom:14},vs=D.V.filter(inSel),desc=selDesc().replace(/ · /g,'  |  ');
+  if(!vs.length)throw new Error('no villa matches this selection');
+  let y=head('Selected villas: '+selDesc().replace(/ · /g,', '),`${vs.length} of 107 villas  |  ${today}`);
+  const S=k=>vs.reduce((s,v)=>s+v[k],0);
+  y=h3('Summary',y+4);
+  y=tbl({startY:y,head:[['Villas','Landlord allocated','Client booked','Premium plots','Empty','Empty, mortgaged']],body:[[vs.length,...szCat.map(c=>vs.filter(c[1]).length)]],styles:{halign:'center',fontSize:10,cellPadding:2.2,textColor:INK,lineColor:[214,210,200],lineWidth:.2}});
+  y=tbl({startY:y+3,head:[['Total plot area','Total built-up area','East facing','West facing','Other facing','Corner villas']],body:[[f2(S('syd'))+' sq yd\n'+f2(S('sqm'))+' sq m',f2(S('bua'))+' sq m\n'+f0(S('sft'))+' sq ft',vs.filter(v=>v.f==='East').length,vs.filter(v=>v.f==='West').length,vs.filter(v=>v.f!=='East'&&v.f!=='West').length,vs.filter(v=>CORNER.has(v.n)).length]],styles:{halign:'center',fontSize:9,cellPadding:2,textColor:INK,lineColor:[214,210,200],lineWidth:.2}});
+  y=h3('Villa details',y+9);
+  tbl({startY:y,margin:top,head:[['Villa','Facing','Position','Plot (sq yd)','Plot (sq m)','BUA (sq m)','BUA (sq ft)','Mortgage','Status','Name']],body:vs.map(v=>[v.n,v.f,CORNER.has(v.n)?'Corner':'Mid',f2(v.syd),f2(v.sqm),f2(v.bua),f0(v.sft),v.m?'Yes':'No',kindName(v),whoOf(v)]),foot:[[vs.length,'','',f2(S('syd')),f2(S('sqm')),f2(S('bua')),f0(S('sft')),'','','']],showFoot:'lastPage',columnStyles:Object.assign({9:{cellWidth:42}},R([3,4,5,6])),styles:{fontSize:7.5,cellPadding:1.3,textColor:INK,lineColor:[214,210,200],lineWidth:.2},didParseCell:d=>{if(d.section==='foot'&&d.column.index>2&&d.column.index<7)d.cell.styles.halign='right'}});
+  doc.addPage();y=head('Layout plan: '+selDesc().replace(/ · /g,', '),`${vs.length} selected villas are coloured; the rest are shown in outline`);
+  const ih=297-y-12,iw=ih*FULL[2]/FULL[3];doc.addImage(await svgJPG(selSVG(new Set(vs.map(v=>v.n)))),'JPEG',M,y,iw,ih,undefined,'FAST');
+  let x=M+iw+6,yy=y+4;doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...INK);doc.text('Key',x,yy);yy+=5;doc.setFont('helvetica','normal');doc.setFontSize(8);
+  const key=(col,txt)=>{doc.setFillColor(...col);doc.setDrawColor(29,36,48);doc.setLineWidth(.15);doc.rect(x,yy-2.6,3.2,3.2,'FD');const ls=doc.splitTextToSize(txt,W-M-x-5);doc.setTextColor(...INK);doc.text(ls,x+5,yy);yy+=ls.length*3.6+1.6};
+  D.L.filter(l=>vs.some(v=>v.ll.includes(l.id))).forEach(l=>key(rgb(HEX[l.id]),l.name+' ('+vs.filter(v=>v.ll.includes(l.id)).length+')'));
+  [['C','Client booked'],['B','Premium plots'],['F','Empty villas']].forEach(k=>{const n=vs.filter(v=>v.kind===k[0]).length;if(n)key(rgb(KCOL[k[0]][0]),k[1]+' ('+n+')')});
+  doc.setTextColor(...GR);doc.text(doc.splitTextToSize('A two-colour villa is shared between two landlords. Each selected villa shows plot area in sq yd and BUA in sq m and sq ft.',W-M-x),x,yy+3);
+  return finish()}
+async function runPDF(btn,make,name,done,el){const msg=el||$('#pdfmsg');if(!window.jspdf){msg.textContent='The PDF tool did not load. Reload the page and try again.';return}
   btn.disabled=true;msg.textContent='Preparing the PDF…';
   try{const doc=await make();doc.save(name);msg.textContent=`PDF ready: ${doc.getNumberOfPages()} pages${done}. If nothing downloaded, open this page in your browser and try again.`}
   catch(e){msg.textContent='The PDF could not be made: '+e.message}
@@ -409,6 +443,7 @@ async function runPDF(btn,make,name,done){const msg=$('#pdfmsg');if(!window.jspd
 const pdfName=sel=>sel.length===D.L.length?'EDGE landlords - all.pdf':sel.length===1?`EDGE landlord - ${sel[0].name.replace(/[^A-Za-z ]/g,'').replace(/\s+/g,' ').trim()}.pdf`:`EDGE landlords - ${sel.length} selected.pdf`;
 $('#pdfgo').onclick=()=>{const sel=picks();if(!sel.length){$('#pdfmsg').textContent='Tick at least one landlord first.';return}
   runPDF($('#pdfgo'),()=>makePDF(sel),pdfName(sel),` for ${sel.length===D.L.length?'all landlords':sel.length+' landlord'+(sel.length>1?'s':'')}`)};
+$('#pdfsel').onclick=()=>runPDF($('#pdfsel'),makeSel,'EDGE selection - '+selDesc().replace(/ · /g,', ').replace(/[^A-Za-z0-9 ,]/g,'')+'.pdf',' for '+D.V.filter(inSel).length+' villas',$('#selmsg'));
 $('#pdfsheet').onclick=()=>runPDF($('#pdfsheet'),makeSheet,'EDGE allocation sheet.pdf',' for the full sheet');
 // ---- all villas
 $('#fsel').innerHTML='<option value="">All villas</option>'+lg.map(g=>`<option value="${g[0]}">${g[2].replace(' (dashed outline)','')}</option>`).join('');
