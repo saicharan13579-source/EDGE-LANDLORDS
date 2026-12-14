@@ -76,7 +76,7 @@ h1{font-size:40px;font-weight:700}
 </style>
 <section>
 <h2>Layout</h2>
-<p class="sub">Each villa shows its number, plot area in sq yd and built-up area in sq m and sq ft. Tap a villa for details, or tap a name in the key to show only that landlord. Villas booked in the CRM carry the customer's name. The 40' approach road is left off the plan; its area is deducted in the land extent below.</p>
+<p class="sub">Each villa shows its number, plot area in sq yd and built-up area in sq m and sq ft. Tap a villa for details, or tap one or more names in the key to show only those villas. Villas booked in the CRM carry the customer's name. The 40' approach road is left off the plan; its area is deducted in the land extent below.</p>
 <div class="planwrap" style="margin-top:12px">
 <div class="card plan">
 <svg id="map" tabindex="0" role="img" aria-label="EDGE layout plan with villas coloured by allocation"></svg>
@@ -86,7 +86,7 @@ h1{font-size:40px;font-weight:700}
 <div class="side">
 <div class="card detail" id="detail" aria-live="polite"></div>
 <div class="card legend" id="legend"></div>
-<div class="card selbox"><b id="seltxt">All villas · 107</b><button class="btn pri" id="pdfsel" type="button">Download this selection as PDF</button><span id="selmsg" role="status"></span><span class="selhint">Pick a name in the key, or a facing or plot size below the layout. The PDF lists every selected villa with its details and shows them on the layout plan.</span></div>
+<div class="card selbox"><b id="seltxt">All villas · 107 villas</b><button class="btn pri" id="pdfsel" type="button">Download this selection as PDF</button><button class="btn" id="selclr" type="button">Clear selection</button><span id="selmsg" role="status"></span><span class="selhint">Pick as many as you need: several names in the key, several facings and several plot sizes below the layout. The PDF lists every selected villa with its details and shows them on the layout plan.</span></div>
 </div>
 </div>
 <style>
@@ -100,7 +100,7 @@ h1{font-size:40px;font-weight:700}
 </style>
 <div class="card sizes">
 <h3>Villas by facing and plot size</h3>
-<p class="note" style="padding:0 12px;margin-top:4px">Tap a facing, a size, or both, to show only those villas on the layout and list their numbers. Tap again to clear.</p>
+<p class="note" style="padding:0 12px;margin-top:4px">Tap one or more facings and one or more sizes to show only those villas on the layout and list their numbers. Tap again to remove one.</p>
 <div id="fcbtn" class="fcs" role="group" aria-label="Facing"></div>
 <div class="scroll"><table id="sztab"></table></div>
 <div id="szinfo" aria-live="polite"></div>
@@ -265,7 +265,7 @@ map.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY<0?.8:1.25,..
 map.addEventListener('keydown',e=>{const s=vb[2]*.15;if(e.key==='+'||e.key==='=')zoomAt(.6,...centre());else if(e.key==='-')zoomAt(1/.6,...centre());else if(e.key==='ArrowLeft')vb[0]-=s;else if(e.key==='ArrowRight')vb[0]+=s;else if(e.key==='ArrowUp')vb[1]-=s;else if(e.key==='ArrowDown')vb[1]+=s;else return;e.preventDefault();setVB()});
 reset();addEventListener('resize',reset);
 // ---- detail + legend
-let sel=null,flt='';
+let sel=null,flt=new Set();
 function select(n){sel=n;document.querySelectorAll('.pl').forEach(p=>p.classList.toggle('sel',+p.dataset.n===n));const v=V[n];if(!v){return}
   const col=v.kind==='L'?`var(--${v.ll})`:v.kind==='S'?`var(--${v.ll[0]})`:v.kind==='C'?'var(--C)':'var(--mute)';
   let who='';if(v.kind==='L')who=`<dt>Landlord</dt><dd>${L[v.ll].name}</dd>`;
@@ -275,21 +275,22 @@ function select(n){sel=n;document.querySelectorAll('.pl').forEach(p=>p.classList
   <dl><dt>Facing</dt><dd>${v.f}</dd><dt>Position</dt><dd>${CORNER.has(v.n)?'Corner villa':'Mid villa'}</dd><dt>Plot area</dt><dd>${f2(v.syd)} sq yd · ${f2(v.sqm)} sq m</dd><dt>Built-up area</dt><dd>${f2(v.bua)} sq m · ${f0(v.sft)} sq ft</dd><dt>Net BUA + parking</dt><dd>${f2(v.net)} + ${f2(v.park)} sq m<small class="sf">${f0(v.net*SFT)} + ${f0(v.park*SFT)} sq ft</small></dd>${who}</dl>`}
 $('#detail').innerHTML='<h3>Tap a villa</h3><p class="sub">Plot area, built-up area and allocation appear here.</p>';
 function match(v,k){return !k||(k==='C'?v.kind==='C':k==='F'?v.kind==='F':k==='B'?v.kind==='B':k==='W'?v.kind==='W':k==='MG'?!!v.m:k==='CRM'?!!v.bk:k==='SH'?v.kind==='S':v.ll.includes(k))}
-let szF=null,fcF=null;
-const inSel=v=>match(v,flt)&&(szF===null||Math.round(v.syd)===szF)&&(fcF===null||v.f===fcF);
-const selDesc=()=>{const a=[];if(flt){const g=lg.find(g=>g[0]===flt);a.push(D.L.some(l=>l.id===flt)?L[flt].name:g[2].replace(' (dashed outline)',''))}if(fcF)a.push(fcF+' facing');if(szF!==null)a.push(szF+' sq yd');return a.length?a.join(' · '):'All villas'};
+let szF=new Set(),fcF=new Set();
+const inSel=v=>(!flt.size||[...flt].some(k=>match(v,k)))&&(!szF.size||szF.has(Math.round(v.syd)))&&(!fcF.size||fcF.has(v.f));
+const selDesc=()=>{const a=[];if(flt.size)a.push(lg.filter(g=>flt.has(g[0])).map(g=>D.L.some(l=>l.id===g[0])?L[g[0]].name:g[2].replace(' (dashed outline)','')).join(' + '));if(fcF.size)a.push(FC.filter(f=>fcF.has(f)).join(' + ')+' facing');if(szF.size)a.push([...szF].sort((x,y)=>x-y).join(' + ')+' sq yd');return a.length?a.join(' · '):'All villas'};
 function applyDim(){document.querySelectorAll('.pl').forEach(p=>p.classList.toggle('dim',!inSel(V[p.dataset.n])));const n=D.V.filter(inSel).length,e=document.getElementById('seltxt');if(e)e.textContent=selDesc()+' · '+n+(n===1?' villa':' villas')}
-function setFilter(k){flt=flt===k?'':k;applyDim();document.querySelectorAll('#legend button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===flt))}
+function setFilter(k){flt.has(k)?flt.delete(k):flt.add(k);applyDim();document.querySelectorAll('#legend button').forEach(b=>b.setAttribute('aria-pressed',flt.has(b.dataset.k)))}
+function clearSel(){flt.clear();szF.clear();fcF.clear();applyDim();document.querySelectorAll('#legend button').forEach(b=>b.setAttribute('aria-pressed','false'));drawSizes()}
 const SZ=[...new Set(D.V.map(v=>Math.round(v.syd)))].sort((a,b)=>a-b),szCat=[['Landlord allocated',v=>!!v.ll],['Client booked',v=>v.kind==='C'],['Premium plots',v=>v.kind==='B'],['Empty',v=>v.kind==='F'&&!v.m],['Empty, mortgaged',v=>v.kind==='F'&&!!v.m]];
 const FC=['East','West','North','North East'].filter(f=>D.V.some(v=>v.f===f));
-const szRows=fc=>SZ.map(s=>{const vs=D.V.filter(v=>Math.round(v.syd)===s&&(fc==null||v.f===fc)),ex=[...new Set(vs.map(v=>f2(v.syd)))];return{s,vs,ex,c:szCat.map(c=>vs.filter(c[1]))}}).filter(r=>r.vs.length);
+const szRows=fc=>SZ.map(s=>{const vs=D.V.filter(v=>Math.round(v.syd)===s&&(!fc||!fc.size||fc.has(v.f))),ex=[...new Set(vs.map(v=>f2(v.syd)))];return{s,vs,ex,c:szCat.map(c=>vs.filter(c[1]))}}).filter(r=>r.vs.length);
 function drawSizes(){const R=szRows(fcF),tt=[0,0,0,0,0,0];
-  $('#fcbtn').innerHTML=`<button class="btn" type="button" data-f="" aria-pressed="${fcF===null}">All facings · 107</button>`+FC.map(f=>`<button class="btn" type="button" data-f="${f}" aria-pressed="${fcF===f}">${f} facing · ${D.V.filter(v=>v.f===f).length}</button>`).join('');
-  $('#sztab').innerHTML='<thead><tr><th>Plot size (sq yd)</th><th>Exact plot (sq yd)</th><th>Total villas</th>'+szCat.map(c=>`<th>${c[0]}</th>`).join('')+'</tr></thead><tbody>'+R.map(r=>{tt[0]+=r.vs.length;r.c.forEach((x,i)=>tt[i+1]+=x.length);return`<tr data-s="${r.s}" class="${szF===r.s?'cur':''}" tabindex="0"><td>${r.s}</td><td>${r.ex.join(', ')}</td><td>${r.vs.length}</td>${r.c.map(x=>`<td>${x.length||''}</td>`).join('')}</tr>`}).join('')+`</tbody><tfoot><tr><td>Total</td><td></td>${tt.map(x=>`<td>${x||''}</td>`).join('')}</tr></tfoot>`;
-  let r=R.find(r=>r.s===szF);if(!r&&fcF!==null&&szF===null){const vs=D.V.filter(v=>v.f===fcF);r={s:null,vs,c:szCat.map(c=>vs.filter(c[1]))}}
-  $('#szinfo').innerHTML=r?`<h3 style="font-size:17px">${[fcF?fcF+' facing':'',r.s?r.s+' sq yd':''].filter(Boolean).join(', ')}: ${r.vs.length} villa${r.vs.length>1?'s':''}</h3>`+r.c.map((x,i)=>x.length?`<div class="grp"><b>${szCat[i][0]} (${x.length})</b>${x.map(v=>`<button class="vn" type="button" data-n="${v.n}">${v.n}</button>`).join('')}</div>`:'').join(''):''}
-function setSize(s){szF=szF===s?null:s;applyDim();drawSizes()}
-$('#fcbtn').onclick=e=>{const b=e.target.closest('button');if(!b)return;fcF=b.dataset.f?(fcF===b.dataset.f?null:b.dataset.f):null;if(szF!==null&&!szRows(fcF).some(r=>r.s===szF))szF=null;applyDim();drawSizes()};
+  $('#fcbtn').innerHTML=`<button class="btn" type="button" data-f="" aria-pressed="${!fcF.size}">All facings · 107</button>`+FC.map(f=>`<button class="btn" type="button" data-f="${f}" aria-pressed="${fcF.has(f)}">${f} facing · ${D.V.filter(v=>v.f===f).length}</button>`).join('');
+  $('#sztab').innerHTML='<thead><tr><th>Plot size (sq yd)</th><th>Exact plot (sq yd)</th><th>Total villas</th>'+szCat.map(c=>`<th>${c[0]}</th>`).join('')+'</tr></thead><tbody>'+R.map(r=>{tt[0]+=r.vs.length;r.c.forEach((x,i)=>tt[i+1]+=x.length);return`<tr data-s="${r.s}" class="${szF.has(r.s)?'cur':''}" tabindex="0"><td>${r.s}</td><td>${r.ex.join(', ')}</td><td>${r.vs.length}</td>${r.c.map(x=>`<td>${x.length||''}</td>`).join('')}</tr>`}).join('')+`</tbody><tfoot><tr><td>Total</td><td></td>${tt.map(x=>`<td>${x||''}</td>`).join('')}</tr></tfoot>`;
+  let r=null;if(szF.size||fcF.size){const vs=D.V.filter(v=>(!szF.size||szF.has(Math.round(v.syd)))&&(!fcF.size||fcF.has(v.f)));r={vs,c:szCat.map(c=>vs.filter(c[1]))}}
+  $('#szinfo').innerHTML=r?`<h3 style="font-size:17px">${[fcF.size?FC.filter(f=>fcF.has(f)).join(' + ')+' facing':'',szF.size?[...szF].sort((x,y)=>x-y).join(' + ')+' sq yd':''].filter(Boolean).join(', ')}: ${r.vs.length} villa${r.vs.length>1?'s':''}</h3>`+r.c.map((x,i)=>x.length?`<div class="grp"><b>${szCat[i][0]} (${x.length})</b>${x.map(v=>`<button class="vn" type="button" data-n="${v.n}">${v.n}</button>`).join('')}</div>`:'').join(''):''}
+function setSize(s){szF.has(s)?szF.delete(s):szF.add(s);applyDim();drawSizes()}
+$('#fcbtn').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.f;if(!f)fcF.clear();else fcF.has(f)?fcF.delete(f):fcF.add(f);const ok=new Set(szRows(fcF).map(r=>r.s));[...szF].forEach(s=>{if(!ok.has(s))szF.delete(s)});applyDim();drawSizes()};
 $('#sztab').onclick=e=>{const r=e.target.closest('tr[data-s]');if(r)setSize(+r.dataset.s)};
 $('#sztab').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){const r=e.target.closest('tr[data-s]');if(r){e.preventDefault();setSize(+r.dataset.s)}}};
 $('#szinfo').onclick=e=>{const b=e.target.closest('.vn');if(b){select(+b.dataset.n);$('#map').scrollIntoView({block:'center'})}};
@@ -443,7 +444,8 @@ async function runPDF(btn,make,name,done,el){const msg=el||$('#pdfmsg');if(!wind
 const pdfName=sel=>sel.length===D.L.length?'EDGE landlords - all.pdf':sel.length===1?`EDGE landlord - ${sel[0].name.replace(/[^A-Za-z ]/g,'').replace(/\s+/g,' ').trim()}.pdf`:`EDGE landlords - ${sel.length} selected.pdf`;
 $('#pdfgo').onclick=()=>{const sel=picks();if(!sel.length){$('#pdfmsg').textContent='Tick at least one landlord first.';return}
   runPDF($('#pdfgo'),()=>makePDF(sel),pdfName(sel),` for ${sel.length===D.L.length?'all landlords':sel.length+' landlord'+(sel.length>1?'s':'')}`)};
-$('#pdfsel').onclick=()=>runPDF($('#pdfsel'),makeSel,'EDGE selection - '+selDesc().replace(/ · /g,', ').replace(/[^A-Za-z0-9 ,]/g,'')+'.pdf',' for '+D.V.filter(inSel).length+' villas',$('#selmsg'));
+$('#selclr').onclick=clearSel;
+$('#pdfsel').onclick=()=>runPDF($('#pdfsel'),makeSel,'EDGE selection - '+selDesc().replace(/ · /g,', ').replace(/ \+ /g,' and ').replace(/[^A-Za-z0-9 ,]/g,'').slice(0,90)+'.pdf',' for '+D.V.filter(inSel).length+' villas',$('#selmsg'));
 $('#pdfsheet').onclick=()=>runPDF($('#pdfsheet'),makeSheet,'EDGE allocation sheet.pdf',' for the full sheet');
 // ---- all villas
 $('#fsel').innerHTML='<option value="">All villas</option>'+lg.map(g=>`<option value="${g[0]}">${g[2].replace(' (dashed outline)','')}</option>`).join('');
