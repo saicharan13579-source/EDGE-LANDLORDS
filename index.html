@@ -170,7 +170,7 @@ small.sf{display:block;color:var(--mute);font-size:12px}
 <h2>Client bookings and free villas</h2>
 <p class="sub" id="bksub"></p>
 <div class="two">
-<div class="card"><h3>Villas by plot size</h3><div class="scroll"><table id="demtab"></table></div><p class="note" style="padding:0 12px 12px">Landlord allocated + client booked + premium plots + booking waiting + balance empty = total villas. Landlord allocated includes the 3 shared villas. Premium plots are the unallotted corner villas, the end villa of each row. Booking waiting counts CRM bookings with no villa number, in the range they booked. Balance empty is the empty mid villas left after those bookings; a short figure means more bookings than empty mid villas in that size.</p></div>
+<div class="card"><h3>Villas by plot size</h3><div class="scroll"><table id="demtab"></table></div><p class="note" style="padding:0 12px 12px">Landlord allocated + client booked + premium plots + booking waiting + balance empty = total villas. Landlord allocated includes the 3 shared villas. Premium plots are the unallotted corner villas (the end villa of each row) plus villas 3, 25 and 26. Booking waiting counts CRM bookings with no villa number, in the range they booked. Balance empty is the empty mid villas left after those bookings; a short figure means more bookings than empty mid villas in that size.</p></div>
 <div class="card"><h3>Bookings with a villa number</h3><div class="scroll"><table id="bktab"></table></div></div>
 <div class="card"><h3>Bookings waiting for a villa number</h3><div class="scroll"><table id="waittab"></table></div></div>
 </div>
@@ -195,7 +195,7 @@ small.sf{display:block;color:var(--mute);font-size:12px}
 <h2>Note</h2>
 <ul class="card checks">
 <li>The shared percentages and the excess split are worked out on this page from the entitlement figures. They are not stated in the source sheets.</li>
-<li>Corner villas that are not allotted are shown as premium plots. A corner villa is the end villa of each row. All other unallotted villas are shown as empty.</li>
+<li>Corner villas that are not allotted are shown as premium plots, together with villas 3, 25 and 26. A corner villa is the end villa of each row. All other unallotted villas are shown as empty.</li>
 <li>Villas 45 and 46 are mortgage villas that are allotted to landlords. </li>
 </ul>
 </section>
@@ -220,8 +220,9 @@ D.L.forEach(l=>{l.allot=l.fullBua+l.shBua;l.excess=l.allot-l.ent});
 D.V.forEach(v=>{v.bk=D.B.find(b=>b.u===v.n);v.kind=v.ll.length===2?'S':v.ll?'L':v.cl?'C':'F'});
 // corner villas: the end villa of each row
 const CORNER=new Set([1,4,5,6,7,10,11,14,15,22,23,27,28,30,31,33,34,42,43,51,52,60,61,65,66,69,70,78,79,87,88,98,99,100,101,102,103,104,105,106,107]);
-D.V.forEach(v=>{if(v.kind==='F'&&CORNER.has(v.n))v.kind='B'});
-const kindName=v=>v.kind==='B'?'Premium plot (corner)':v.kind==='L'?'Landlord unit':v.kind==='S'?'Landlord shared unit':v.kind==='C'?'Client booked':'Not allotted';
+const PREMIUM_EXTRA=[3,25,26];
+D.V.forEach(v=>{if(v.kind==='F'&&(CORNER.has(v.n)||PREMIUM_EXTRA.includes(v.n)))v.kind='B'});
+const kindName=v=>v.kind==='B'?(CORNER.has(v.n)?'Premium plot (corner)':'Premium plot'):v.kind==='L'?'Landlord unit':v.kind==='S'?'Landlord shared unit':v.kind==='C'?'Client booked':'Not allotted';
 // ---- tiles
 const cnt=k=>D.V.filter(v=>v.kind===k).length, mort=D.V.filter(v=>v.m);
 $('#tiles').innerHTML=[[107,'Villas, plus clubhouse'],[cnt('L'),'Landlord full villas'],[cnt('S'),'Landlord shared villas'],[cnt('C'),'Client-booked villas'],[cnt('B'),'Premium plots'],[cnt('F'),'Empty villas'],[mort.length,'Mortgaged to HMDA']].map(t=>`<div class="card tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('');
@@ -315,7 +316,7 @@ const types=[['250 sq yd',330.65],['267 sq yd East',357.57],['267 sq yd West',35
 $('#gtab').innerHTML='<thead><tr><th>Villa type</th><th>BUA (sq m)</th><th>BUA (sq ft)</th><th>Villas in entitlement</th><th>Guntas per villa</th></tr></thead><tbody>'+types.map(t=>`<tr><td>${t[0]}</td><td>${f2(t[1])}</td><td>${f0(t[1]*SFT)}</td><td>${(ENT/t[1]).toFixed(2)}</td><td>${(261/(ENT/t[1])).toFixed(2)}</td></tr>`).join('')+'</tbody>';
 // ---- bookings
 const withU=D.B.filter(b=>b.u),noU=D.B.filter(b=>!b.u),free=D.V.filter(v=>v.kind==='F'||v.kind==='B');
-$('#bksub').textContent=`The CRM list has ${D.B.length} bookings. ${withU.length} carry a villa number and ${noU.length} are waiting for one. ${free.length} villas are not yet allotted: ${cnt('B')} corner villas are premium plots and ${cnt('F')} are empty, ${free.filter(v=>v.m).length} of them mortgaged.`;
+$('#bksub').textContent=`The CRM list has ${D.B.length} bookings. ${withU.length} carry a villa number and ${noU.length} are waiting for one. ${free.length} villas are not yet allotted: ${cnt('B')} are premium plots and ${cnt('F')} are empty, ${free.filter(v=>v.m).length} of them mortgaged.`;
 function sizeTable(){const tot=[0,0,0,0,0,0,0],rows=order.map(o=>{const vs=D.V.filter(v=>bucket(v.syd)===o),ll=vs.filter(v=>v.ll).length,cl=vs.filter(v=>v.kind==='C').length,bl=vs.filter(v=>v.kind==='B').length,w=noU.filter(b=>bucket(+b.syd)===o).length,em=vs.filter(v=>v.kind==='F'),bal=em.length-w,mg=em.filter(v=>v.m).length,r=[vs.length,ll,cl,bl,w,bal,mg];r.forEach((x,i)=>tot[i]+=x);return[o,...r]});return{rows,tot}}
 const ST=sizeTable();
 $('#demtab').innerHTML='<thead><tr><th>Plot size (sq yd)</th><th>Total villas</th><th>Landlord allocated</th><th>Client booked</th><th>Premium plots</th><th>Booking waiting</th><th>Balance empty</th><th>Empty that is mortgaged</th></tr></thead><tbody>'+ST.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]||''}</td><td>${r[5]}</td><td class="${r[6]<0?'pos':''}">${r[6]<0?'−'+(-r[6])+' short':r[6]}</td><td>${r[7]||''}</td></tr>`).join('')+`</tbody><tfoot><tr><td>Total</td>${ST.tot.map(x=>`<td>${x||''}</td>`).join('')}</tr></tfoot>`;
