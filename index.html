@@ -173,8 +173,8 @@ small.sf{display:block;color:var(--mute);font-size:12px}
 <p class="sub" id="bksub"></p>
 <div class="two">
 <div class="card"><h3>Villas by plot size</h3><div class="scroll"><table id="demtab"></table></div><p class="note" style="padding:0 12px 12px">Landlord allocated + client booked + premium plots + booking waiting + balance empty = total villas. Landlord allocated includes the 3 shared villas. Premium plots are the unallotted corner villas (the end villa of each row) plus villas 3, 25 and 26. Booking waiting counts CRM bookings with no villa number, in the range they booked. Balance empty is the empty mid villas left after those bookings; a short figure means more bookings than empty mid villas in that size.</p></div>
-<div class="card"><h3>Bookings with a villa number</h3><div class="scroll"><table id="bktab"></table></div></div>
-<div class="card"><h3>Bookings waiting for a villa number</h3><div class="scroll"><table id="waittab"></table></div></div>
+<div class="card"><h3>Bookings with a villa number: <span id="bkcnt"></span></h3><div class="scroll"><table id="bktab"></table></div></div>
+<div class="card"><h3>Bookings waiting for a villa number: <span id="waitcnt"></span></h3><p class="note" id="waitsum" style="padding:0 12px;margin-top:4px"></p><div class="scroll"><table id="waittab"></table></div></div>
 </div>
 </section>
 
@@ -325,8 +325,11 @@ $('#bksub').textContent=`The CRM list has ${D.B.length} bookings. ${withU.length
 function sizeTable(){const tot=[0,0,0,0,0,0,0],rows=order.map(o=>{const vs=D.V.filter(v=>bucket(v.syd)===o),ll=vs.filter(v=>v.ll).length,cl=vs.filter(v=>v.kind==='C').length,bl=vs.filter(v=>v.kind==='B').length,w=noU.filter(b=>bucket(+b.syd)===o).length,em=vs.filter(v=>v.kind==='F'),bal=em.length-w,mg=em.filter(v=>v.m).length,r=[vs.length,ll,cl,bl,w,bal,mg];r.forEach((x,i)=>tot[i]+=x);return[o,...r]});return{rows,tot}}
 const ST=sizeTable();
 $('#demtab').innerHTML='<thead><tr><th>Plot size (sq yd)</th><th>Total villas</th><th>Landlord allocated</th><th>Client booked</th><th>Premium plots</th><th>Booking waiting</th><th>Balance empty</th><th>Empty that is mortgaged</th></tr></thead><tbody>'+ST.rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]||''}</td><td>${r[5]}</td><td class="${r[6]<0?'pos':''}">${r[6]<0?'−'+(-r[6])+' short':r[6]}</td><td>${r[7]||''}</td></tr>`).join('')+`</tbody><tfoot><tr><td>Total</td>${ST.tot.map(x=>`<td>${x||''}</td>`).join('')}</tr></tfoot>`;
-$('#bktab').innerHTML='<thead><tr><th>Villa</th><th class="l">Customer</th><th>Booked</th><th>Plot (sq yd)</th><th>BUA (sq m)</th><th>BUA (sq ft)</th></tr></thead><tbody>'+withU.sort((a,b)=>a.u-b.u).map(b=>`<tr><td>${b.u}</td><td class="l w">${b.c}</td><td>${b.d}</td><td>${f2(V[b.u].syd)}</td><td>${f2(V[b.u].bua)}</td><td>${f0(V[b.u].sft)}</td></tr>`).join('')+'</tbody>';
-$('#waittab').innerHTML='<thead><tr><th>Customer</th><th>Booked</th><th>Plot (sq yd)</th><th>BUA (sq ft)</th></tr></thead><tbody>'+noU.map(b=>`<tr><td class="l w">${esc(b.c)}</td><td>${b.d}</td><td>${b.syd??''}</td><td>${b.sft?f0(b.sft):''}</td></tr>`).join('')+'</tbody>';
+$('#bktab').innerHTML='<thead><tr><th>Villa</th><th class="l">Customer</th><th>Booked</th><th>Plot (sq yd)</th><th>BUA (sq m)</th><th>BUA (sq ft)</th></tr></thead><tbody>'+withU.sort((a,b)=>a.u-b.u).map(b=>`<tr><td>${b.u}</td><td class="l w">${b.c}</td><td>${b.d}</td><td>${f2(V[b.u].syd)}</td><td>${f2(V[b.u].bua)}</td><td>${f0(V[b.u].sft)}</td></tr>`).join('')+`</tbody><tfoot><tr><td colspan="2">Total bookings with a villa number</td><td></td><td></td><td></td><td>${withU.length}</td></tr></tfoot>`;
+$('#waittab').innerHTML='<thead><tr><th>#</th><th class="l">Customer</th><th>Booked</th><th>Plot (sq yd)</th><th>BUA (sq ft)</th></tr></thead><tbody>'+noU.map((b,i)=>`<tr><td>${i+1}</td><td class="l w">${esc(b.c)}</td><td>${b.d}</td><td>${b.syd??''}</td><td>${b.sft?f0(b.sft):''}</td></tr>`).join('')+`</tbody><tfoot><tr><td colspan="2">Total bookings waiting</td><td></td><td></td><td>${noU.length}</td></tr></tfoot>`;
+const wsz={};noU.forEach(b=>{wsz[b.syd]=(wsz[b.syd]||0)+1});
+$('#waitcnt').textContent=noU.length;$('#bkcnt').textContent=withU.length;
+$('#waitsum').textContent=noU.length+' bookings are waiting. By plot size booked: '+Object.keys(wsz).sort((a,b)=>a-b).map(s=>s+' sq yd: '+wsz[s]).join(', ')+'.';
 // ---- PDF statements
 const HEX={K:'#7d4fc4',V:'#c93f55',J:'#d9861a',A:'#1f8f86',M:'#6f8a1c',P:'#2b68c8',R:'#b8438c'},rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 $('#pdfpick').innerHTML=D.L.map(l=>`<label><input type="checkbox" id="pdf_${l.id}" value="${l.id}"><span class="dot" style="background:var(--${l.id});margin:0"></span>${l.name}</label>`).join('');
@@ -413,7 +416,8 @@ async function makeSheet(){const{doc,W,M,INK,GR,today,head,tbl,h3,planPage,finis
   y=h3('Villas by facing',y+9);
   y=tbl({startY:y,margin:top,head:[['Facing','Total','Landlord allocated','Client booked','Premium plots','Empty','Empty, mortgaged']],body:FC.map(f=>{const vs=D.V.filter(v=>v.f===f);return[f,vs.length,...szCat.map(c=>{const x=vs.filter(c[1]);return x.length||''})]}),foot:[['Total',107,...szCat.map(c=>D.V.filter(c[1]).length)]],columnStyles:R([1,2,3,4,5,6]),didParseCell:d=>{if(d.section==='foot'&&d.column.index)d.cell.styles.halign='right'}});
   doc.addPage();y=head('Bookings waiting for a villa number',`${noU.length} CRM bookings without a villa number`);
-  y=tbl({startY:y+2,margin:top,head:[['#','Customer','Booked','Plot booked (sq yd)','BUA booked (sq ft)']],body:noU.map((b,i)=>[i+1,b.c,b.d,b.syd??'',b.sft?f0(b.sft):'']),columnStyles:R([3,4])});
+  y=tbl({startY:y+2,margin:top,head:[['#','Customer','Booked','Plot booked (sq yd)','BUA booked (sq ft)']],body:noU.map((b,i)=>[i+1,b.c,b.d,b.syd??'',b.sft?f0(b.sft):'']),foot:[['','Total bookings waiting: '+noU.length,'','','']],columnStyles:R([3,4])});
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...GR);doc.text(doc.splitTextToSize($('#waitsum').textContent,W-2*M),M,y+7);
   doc.addPage();y=head('All villas','Plot area and BUA from the HMDA area statement');
   const who=v=>v.kind==='L'?L[v.ll].name:v.kind==='S'?SH.find(s=>s.v.n===v.n).parts.map(p=>short(p.l.name)+' '+p.p.toFixed(1)+'%').join(' + '):v.kind==='W'?v.pb.c:v.kind==='C'?(v.bk?v.bk.c:'Client booked'):'';
   tbl({startY:y+2,margin:top,head:[['Villa','Facing','Plot (sq yd)','Plot (sq m)','BUA (sq m)','BUA (sq ft)','Mortgage','Allocation','Name']],body:D.V.map(v=>[v.n,v.f,f2(v.syd),f2(v.sqm),f2(v.bua),f0(v.sft),v.m?'Yes':'No',kindName(v),who(v)]),foot:[['107','','29,257.20','24,462.75','38,614.68','4,15,645','','','']],showFoot:'lastPage',columnStyles:Object.assign({8:{cellWidth:48}},R([2,3,4,5])),styles:{fontSize:7.5,cellPadding:1.3,textColor:INK,lineColor:[214,210,200],lineWidth:.2},didParseCell:d=>{if(d.section==='foot'&&d.column.index>1&&d.column.index<6)d.cell.styles.halign='right'}});
