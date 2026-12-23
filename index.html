@@ -77,6 +77,7 @@ h1{font-size:40px;font-weight:700}
 <section>
 <h2>Layout</h2>
 <p class="sub">Each villa shows its number, plot area in sq yd and built-up area in sq m and sq ft. Tap a villa for details, or tap one or more names in the key to show only those villas. Villas booked in the CRM carry the customer's name. The 40' approach road is left off the plan; its area is deducted in the land extent below.</p>
+<div class="optbar" id="optbar2" role="group" aria-label="Allocation shown on the layout"></div>
 <div class="planwrap" style="margin-top:12px">
 <div class="card plan">
 <svg id="map" tabindex="0" role="img" aria-label="EDGE layout plan with villas coloured by allocation"></svg>
@@ -242,7 +243,7 @@ const GEO={"plots":{"1":[[732.7,1439.7],[722.1,1405.1],[743.3,1398.6],[753.9,143
 const ORIG=Object.fromEntries(D.V.filter(v=>v.ll).map(v=>[v.n,v.ll])),optK=(()=>{const h=location.hash;if(h==='#current')return'';const m=h.match(/^#option-([123])$/);if(m)return m[1];try{return sessionStorage.getItem('edge-option')||''}catch(e){return''}})();
 const OWN={'':ORIG,1:OPT.O[1].owner,2:OPT.O[2].owner,3:OPT.O[3].owner};
 if(optK)D.V.forEach(v=>{v.ll=OWN[optK][v.n]||''});
-function goOpt(k){try{sessionStorage.setItem('edge-option',k)}catch(e){}const h='#'+(k?'option-'+k:'current');if(location.hash===h)location.reload();else location.hash=h}
+function goOpt(k){try{sessionStorage.setItem('edge-option',k);sessionStorage.setItem('edge-scroll',String(scrollY))}catch(e){}const h='#'+(k?'option-'+k:'current');if(location.hash===h)location.reload();else location.hash=h}
 addEventListener('hashchange',()=>{const m=location.hash.match(/^#(?:option-([123])|current)$/);if(m&&(m[1]||'')!==optK){try{sessionStorage.setItem('edge-option',m[1]||'')}catch(e){}location.reload()}});
 const $=s=>document.querySelector(s), f2=n=>n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}), f0=n=>Math.round(n).toLocaleString('en-IN');
 const SFT=10.7639, L=Object.fromEntries(D.L.map(l=>[l.id,l])), V=Object.fromEntries(D.V.map(v=>[v.n,v]));
@@ -354,7 +355,7 @@ function optCalc(own){const ns=Object.keys(own).map(Number),r={ex:0,per:{}};
 const OC={'':optCalc(OWN['']),1:optCalc(OWN[1]),2:optCalc(OWN[2]),3:optCalc(OWN[3])},KS=['',1,2,3];
 function optCell(l,k){const own=OWN[k];return Object.keys(own).map(Number).filter(n=>own[n].includes(l.id)).sort((a,b)=>a-b).map(n=>`<span class="ov ${ORIG[n]&&ORIG[n].includes(l.id)?'':'chg'} ${isPrem(n)?'pm':''}" title="${flagTxt(n).join(', ')||'Meets the general conditions'}">${n} (${fcs(V[n].f)})${own[n].length===2?' shared':''}</span>`).join('')}
 $('#optnow').innerHTML=`<b>Showing: ${OPTN[optK]}</b>${optK?'<a class="btn" href="#current">Back to current allocation</a>':'<span class="note" style="margin:0">Pick an option below to apply it.</span>'}`;
-$('#optbar').innerHTML=KS.map(k=>`<a class="btn" href="#${k?'option-'+k:'current'}" aria-current="${String(k)===optK}">${OPTN[k]}</a>`).join('');
+$('#optbar2').innerHTML=$('#optbar').innerHTML=KS.map(k=>`<a class="btn" href="#${k?'option-'+k:'current'}" aria-current="${String(k)===optK}">${OPTN[k]}</a>`).join('');
 $('#opttab').innerHTML='<thead><tr><th>Landlord</th>'+KS.map(k=>`<th class="${String(k)===optK?'cur':''}">${OPTN[k]}</th>`).join('')+'</tr></thead><tbody>'+
  D.L.map(l=>`<tr><td><span class="dot" style="background:var(--${l.id})"></span>${l.name}<small class="sf">${l.sub} guntas</small></td>${KS.map(k=>`<td class="${String(k)===optK?'cur':''}">${optCell(l,k)}<small class="sf">${OC[k].per[l.id].ex<-0.005?'Short of entitlement '+f2(-OC[k].per[l.id].ex):'Excess '+f2(OC[k].per[l.id].ex)} sq m</small></td>`).join('')}</tr>`).join('')+'</tbody><tfoot>'+
  [['East : West facing',c=>c.E+' : '+c.W],['250 sq yd villas used',c=>c.n250],['Villas outside condition 3',c=>c.prem.length+' of '+Object.keys(OWN['']).length],['Total excess BUA',c=>f2(c.ex)+' sq m · '+f0(c.ex*SFT)+' sq ft'],['Client bookings left short',c=>c.short]].map(r=>`<tr><td>${r[0]}</td>${KS.map(k=>`<td class="${String(k)===optK?'cur':''}">${r[1](OC[k])}</td>`).join('')}</tr>`).join('')+'</tfoot>';
@@ -365,7 +366,8 @@ function showObs(k){const c=OC[k];$('#obsh').textContent='Client balance observa
 $('#obsbtn').onclick=()=>showObs(optK);$('#obsx').onclick=()=>$('#obs').close();
 $('#optnotes').innerHTML=(optK?Object.entries(OPT.O[optK].notes).map(([n,x])=>x.old==n?`<li>Villa ${n} (${short(L[OWN[optK][n][0]].name)}${OWN[optK][n].length===2?' and '+short(L[OWN[optK][n][1]].name):''}): ${x.why.replace('Kept: ','kept, ')}.</li>`:`<li>Villa ${x.old} is swapped for villa ${n} (${Math.round(V[n].syd)} sq yd, ${V[n].f}${flagTxt(n).length?', '+flagTxt(n).join(', ').toLowerCase():''})${x.why?': '+x.why.toLowerCase():''}.</li>`).join(''):'')+
  '<li>Each swap is for a villa of the same plot size, so every landlord keeps the same number and size of villas and only the small BUA difference between facings changes the excess.</li><li>The 12 m road, two-side road and tot-lot marks are worked out from the layout drawing. Tap a villa to see its marks; they need checking against the site.</li><li>The sheets do not say which villas are the second release, so Option 2 uses any East facing villa that meets the general conditions.</li>';
-document.querySelectorAll('#optbar a,#optnow a').forEach(a=>a.onclick=e=>{e.preventDefault();const m=a.getAttribute('href').match(/option-([123])/);goOpt(m?m[1]:'')});
+document.querySelectorAll('#optbar a,#optbar2 a,#optnow a').forEach(a=>a.onclick=e=>{e.preventDefault();const m=a.getAttribute('href').match(/option-([123])/);goOpt(m?m[1]:'')});
+try{const y=sessionStorage.getItem('edge-scroll');if(y!==null){sessionStorage.removeItem('edge-scroll');setTimeout(()=>scrollTo(0,+y),50)}}catch(e){}
 if(optK)setTimeout(()=>showObs(optK),400);
 // ---- shared cards
 $('#shares').innerHTML=SH.map(s=>{const ent=s.parts.map(p=>p.bal/s.v.bua*100);return`<div class="card share"><h3>Villa ${s.v.n} · ${s.v.f} facing · ${Math.round(s.v.syd)} sq yd plot</h3><div class="row"><span>Built-up area</span><b>${f2(s.v.bua)} sq m · ${f0(s.v.sft)} sq ft</b></div>
