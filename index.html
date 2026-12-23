@@ -146,7 +146,6 @@ dialog#obs::backdrop{background:rgba(0,0,0,.45)}#obs .in{padding:16px;display:fl
 <div class="card scroll" style="margin-top:12px"><table id="opttab"></table></div>
 <p class="note">A villa with a coloured border is different from the current allocation. A shaded villa is a corner, 12 m road, two-side road or tot-lot villa. E, W, N and NE give the facing, and "shared" marks a shared villa.</p>
 <div class="pdfact" style="margin-top:10px"><button class="btn pri" id="obsbtn" type="button">Show client balance observation</button></div>
-<ul class="card checks" id="optnotes"></ul>
 </section>
 <dialog id="obs" aria-labelledby="obsh"><div class="in"><h3 id="obsh"></h3><p class="note" id="obsp" style="margin:0"></p><div class="scroll"><table id="obstab"></table></div><div class="pdfact"><button class="btn pri" id="obsx" type="button">Close</button></div></div></dialog>
 
@@ -364,8 +363,6 @@ function showObs(k){const c=OC[k];$('#obsh').textContent='Client balance observa
   $('#obstab').innerHTML='<thead><tr><th>Plot size (sq yd)</th><th>Bookings waiting</th><th>Empty mid villas</th><th>Premium plots</th><th>Mortgaged</th><th>Balance for clients</th></tr></thead><tbody>'+c.sz.map(x=>`<tr><td>${x.o}</td><td>${x.w}</td><td>${x.ok}</td><td>${x.pm||''}</td><td>${x.mg||''}</td><td class="${x.bal<0?'pos':''}">${x.bal<0?(-x.bal)+' short':x.bal}</td></tr>`).join('')+`</tbody><tfoot><tr><td>Total</td><td>${c.sz.reduce((s,x)=>s+x.w,0)}</td><td>${c.sz.reduce((s,x)=>s+x.ok,0)}</td><td>${c.sz.reduce((s,x)=>s+x.pm,0)}</td><td>${c.sz.reduce((s,x)=>s+x.mg,0)}</td><td class="${c.short?'pos':''}">${c.short?c.short+' short':'Enough'}</td></tr></tfoot>`;
   const d=$('#obs');if(d.showModal)d.showModal();else d.setAttribute('open','')}
 $('#obsbtn').onclick=()=>showObs(optK);$('#obsx').onclick=()=>$('#obs').close();
-$('#optnotes').innerHTML=(optK?Object.entries(OPT.O[optK].notes).map(([n,x])=>x.old==n?`<li>Villa ${n} (${short(L[OWN[optK][n][0]].name)}${OWN[optK][n].length===2?' and '+short(L[OWN[optK][n][1]].name):''}): ${x.why.replace('Kept: ','kept, ')}.</li>`:`<li>Villa ${x.old} is swapped for villa ${n} (${Math.round(V[n].syd)} sq yd, ${V[n].f}${flagTxt(n).length?', '+flagTxt(n).join(', ').toLowerCase():''})${x.why?': '+x.why.toLowerCase():''}.</li>`).join(''):'')+
- '<li>Each swap is for a villa of the same plot size, so every landlord keeps the same number and size of villas and only the small BUA difference between facings changes the excess.</li><li>The 12 m road, two-side road and tot-lot marks are worked out from the layout drawing. Tap a villa to see its marks; they need checking against the site.</li><li>The sheets do not say which villas are the second release, so Option 2 uses any East facing villa that meets the general conditions.</li>';
 document.querySelectorAll('#optbar a,#optbar2 a,#optnow a').forEach(a=>a.onclick=e=>{e.preventDefault();const m=a.getAttribute('href').match(/option-([123])/);goOpt(m?m[1]:'')});
 try{const y=sessionStorage.getItem('edge-scroll');if(y!==null){sessionStorage.removeItem('edge-scroll');setTimeout(()=>scrollTo(0,+y),50)}}catch(e){}
 if(optK)setTimeout(()=>showObs(optK),400);
