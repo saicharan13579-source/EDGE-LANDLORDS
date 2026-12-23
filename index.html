@@ -81,13 +81,16 @@ h1{font-size:40px;font-weight:700}
 <style>
 .editbox{padding:12px;margin-top:10px;display:none;flex-direction:column;gap:10px;border-left:4px solid var(--accent)}.editbox.on{display:flex}
 .editbox .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.editbox .lab{font-size:13px;color:var(--mute);min-width:96px}
+.edov{position:absolute;left:10px;top:10px;display:none;flex-direction:column;gap:4px;max-width:210px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:8px;padding:8px}.edov.on{display:flex}
+.edov b{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}.edov .lpick{padding:5px 8px;font-size:13px;text-align:left}
+.plan.editing .hint{right:10px;font-size:13px;color:var(--ink);border:1px solid var(--line);padding:5px 8px}
 .lpick{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:7px 10px;cursor:pointer;font-size:14px;display:flex;align-items:center}
 .lpick[aria-pressed="true"]{outline:2px solid var(--accent);font-weight:600}
 #edmsg{font-size:14px;min-height:20px}#edsum td,#edsum th{padding:5px 8px;font-size:13px}
 </style>
 <div class="card editbox" id="editbox">
 <b>My selection: choose the villas yourself</b>
-<span class="note" style="margin:0">1. Pick a landlord. 2. Tap a villa on the layout to give it to that landlord, and tap it again to take it back. Tapping a villa that another landlord holds makes it a shared villa. The figures here update with every tap.</span>
+<span class="note" style="margin:0">1. Pick a landlord here or on the layout itself. 2. Tap a villa on the layout to give it to that landlord, and tap it again to take it back. Tapping a villa that another landlord holds makes it a shared villa. The figures here update with every tap.</span>
 <div class="row"><span class="lab">Landlord</span><span id="edpick" class="row" role="group" aria-label="Landlord to assign"></span></div>
 <div class="row"><span class="lab">Start from</span><button class="btn" type="button" data-from="">Current</button><button class="btn" type="button" data-from="1">Option 1</button><button class="btn" type="button" data-from="2">Option 2</button><button class="btn" type="button" data-from="3">Option 3</button><button class="btn" type="button" data-from="none">Empty</button></div>
 <div id="edmsg" role="status"></div>
@@ -98,7 +101,8 @@ h1{font-size:40px;font-weight:700}
 <div class="card plan">
 <svg id="map" tabindex="0" role="img" aria-label="EDGE layout plan with villas coloured by allocation"></svg>
 <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Show whole layout" style="font-size:13px">Fit</button></div>
-<div class="hint">Pinch or use + to zoom · drag to move</div>
+<div class="hint" id="maphint">Pinch or use + to zoom · drag to move</div>
+<div class="edov" id="edov" role="group" aria-label="Landlord to assign on the layout"></div>
 </div>
 <div class="side">
 <div class="card detail" id="detail" aria-live="polite"></div>
@@ -390,10 +394,11 @@ function paintVilla(n){const el=map.querySelector(`.pl[data-n="${n}"]`),o=OWN.c[
   else if(o)el.setAttribute('fill',`var(--${o})`);else if(CORNER.has(n)||PREMIUM_EXTRA.includes(n))el.setAttribute('fill','url(#blk)');else el.removeAttribute('fill');
   el.classList.toggle('free',!o&&!(CORNER.has(n)||PREMIUM_EXTRA.includes(n)));if(g)g.classList.toggle('on',!!o)}
 function drawEdit(){const c=optCalc(OWN.c);OC.c=c;
-  $('#edpick').innerHTML=D.L.map(l=>`<button class="lpick" type="button" data-l="${l.id}" aria-pressed="${edL===l.id}"><span class="dot" style="background:var(--${l.id})"></span>${short(l.name)}</button>`).join('');
+  const pk=D.L.map(l=>`<button class="lpick" type="button" data-l="${l.id}" aria-pressed="${edL===l.id}"><span class="dot" style="background:var(--${l.id})"></span>${short(l.name)}</button>`).join('');$('#edpick').innerHTML=pk;$('#edov').innerHTML='<b>Select landlord, then tap villas</b>'+pk;
   $('#edsum').innerHTML='<thead><tr><th>Landlord</th><th>Land (gts)</th><th>Entitlement (sq m)</th><th class="l">Villas chosen</th><th>BUA chosen (sq m)</th><th>Difference (sq m)</th><th>Difference (sq ft)</th><th class="l">Mortgage unit</th></tr></thead><tbody>'+D.L.map(l=>{const p=c.per[l.id],ns=Object.keys(OWN.c).map(Number).filter(n=>OWN.c[n].includes(l.id)).sort((a,b)=>a-b),mg=ns.some(n=>V[n].m);return`<tr><td class="w"><span class="dot" style="background:var(--${l.id})"></span>${short(l.name)}</td><td>${l.sub}</td><td>${f2(l.ent)}</td><td class="l w">${ns.map(n=>`<span class="ov ${isPrem(n)?'pm':''}">${n} (${fcs(V[n].f)})${OWN.c[n].length===2?' shared':''}</span>`).join('')||'None'}</td><td>${f2(p.allot)}</td><td class="${Math.abs(p.ex)>15?'pos':''}">${p.ex<-0.005?'Short '+f2(-p.ex):'Excess '+f2(p.ex)}</td><td>${f0(Math.abs(p.ex)*SFT)}</td><td class="l ${l.sub>40&&!mg?'pos':''}">${l.sub>40?(mg?'Yes':'Needed, none chosen'):(mg?'Yes':'Not needed')}</td></tr>`}).join('')+
    `</tbody><tfoot><tr><td>Total</td><td>${T('sub')}</td><td>${f2(T('ent'))}</td><td class="l">${Object.keys(OWN.c).length} villas · East ${c.E} : West ${c.W} · ${c.n250} of 250 sq yd · ${c.prem.length} outside condition 3</td><td>${f2(D.L.reduce((s,l)=>s+c.per[l.id].allot,0))}</td><td>${c.ex<0?'Short '+f2(-c.ex):'Excess '+f2(c.ex)}</td><td>${f0(Math.abs(c.ex)*SFT)}</td><td class="l ${c.short?'pos':''}">Client bookings short: ${c.short}</td></tr></tfoot>`}
-function editTap(n){const v=V[n],msg=$('#edmsg');if(!edL){msg.textContent='Pick a landlord first, then tap a villa.';return}
+const edMsg={set textContent(s){$('#edmsg').textContent=s;$('#maphint').textContent=s||'Select a landlord, then tap villas'}};
+function editTap(n){const v=V[n],msg=edMsg;if(!edL){msg.textContent='Pick a landlord first, then tap a villa.';return}
   if(CL.has(n)){msg.textContent=`Villa ${n} is client booked, so it cannot be given to a landlord.`;return}
   const o=OWN.c[n]||'',nm=short(L[edL].name),hasShare=id=>Object.keys(OWN.c).some(k=>+k!==n&&OWN.c[k].length===2&&OWN.c[k].includes(id));
   if(o.includes(edL)){const r=o.replace(edL,'');if(r)OWN.c[n]=r;else delete OWN.c[n];msg.textContent=`Villa ${n} taken back from ${nm}.`}
@@ -402,8 +407,9 @@ function editTap(n){const v=V[n],msg=$('#edmsg');if(!edL){msg.textContent='Pick 
   else{msg.textContent=`Villa ${n} is already shared by two landlords. Take one back first.`;return}
   saveC();paintVilla(n);drawEdit()}
 if(optK==='c'){$('#editbox').classList.add('on');drawEdit();
-  $('#edpick').onclick=e=>{const b=e.target.closest('.lpick');if(b){edL=edL===b.dataset.l?null:b.dataset.l;drawEdit();$('#edmsg').textContent=edL?`Tap villas on the layout for ${short(L[edL].name)}.`:''}};
-  $('#editbox').addEventListener('click',e=>{const b=e.target.closest('button[data-from]');if(!b)return;const old=Object.keys(OWN.c);OWN.c=b.dataset.from==='none'?{}:Object.assign({},OWN[b.dataset.from]);saveC();new Set([...old,...Object.keys(OWN.c)]).forEach(n=>paintVilla(+n));drawEdit();$('#edmsg').textContent='Started from '+(b.dataset.from==='none'?'an empty selection':OPTN[b.dataset.from].toLowerCase())+'.'});
+  $('#edov').classList.add('on');document.querySelector('.plan').classList.add('editing');edMsg.textContent='';
+  $('#edov').onclick=$('#edpick').onclick=e=>{const b=e.target.closest('.lpick');if(b){edL=edL===b.dataset.l?null:b.dataset.l;drawEdit();edMsg.textContent=edL?`Tap villas on the layout for ${short(L[edL].name)}.`:''}};
+  $('#editbox').addEventListener('click',e=>{const b=e.target.closest('button[data-from]');if(!b)return;const old=Object.keys(OWN.c);OWN.c=b.dataset.from==='none'?{}:Object.assign({},OWN[b.dataset.from]);saveC();new Set([...old,...Object.keys(OWN.c)]).forEach(n=>paintVilla(+n));drawEdit();edMsg.textContent='Started from '+(b.dataset.from==='none'?'an empty selection':OPTN[b.dataset.from].toLowerCase())+'.'});
   $('#edapply').onclick=()=>{saveC();try{sessionStorage.setItem('edge-scroll',String(scrollY))}catch(e){}location.reload()};
   $('#edobs').onclick=()=>showObs('c')}
 document.querySelectorAll('#optbar a,#optbar2 a,#optnow a').forEach(a=>a.onclick=e=>{e.preventDefault();const h=a.getAttribute('href'),m=h.match(/option-([123])/);goOpt(m?m[1]:h==='#my-selection'?'c':'')});
