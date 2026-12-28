@@ -225,7 +225,7 @@ dialog#obs::backdrop{background:rgba(0,0,0,.45)}#obs .in{padding:16px;display:fl
 <h2>Client bookings and free villas</h2>
 <p class="sub" id="bksub"></p>
 <div class="two">
-<div class="card"><h3>Villas by plot size</h3><div class="scroll"><table id="demtab"></table></div><p class="note" style="padding:0 12px 12px">Landlord allocated + client booked + premium plots + booking waiting + balance empty = total villas. Landlord allocated includes the 3 shared villas. Premium plots are the unallotted corner villas (the end villa of each row) plus villas 2, 3, 25 and 26. Booking waiting counts CRM bookings with no villa number, in the range they booked. Balance empty is the empty mid villas left after those bookings; a short figure means more bookings than empty mid villas in that size.</p></div>
+<div class="card"><h3>Villas by plot size</h3><div class="scroll"><table id="demtab"></table></div><p class="note" style="padding:0 12px 12px">Landlord allocated + client booked + premium plots + booking waiting + balance empty = total villas. Landlord allocated includes the 3 shared villas. Premium plots are the unallotted corner villas (the end villa of each row) plus villas 2, 3 and 26. Booking waiting counts CRM bookings with no villa number, in the range they booked. Balance empty is the empty mid villas left after those bookings; a short figure means more bookings than empty mid villas in that size.</p></div>
 <div class="card"><h3>Bookings with a villa number: <span id="bkcnt"></span></h3><div class="scroll"><table id="bktab"></table></div></div>
 <div class="card"><h3>Bookings waiting for a villa number: <span id="waitcnt"></span></h3><p class="note" id="waitsum" style="padding:0 12px;margin-top:4px"></p><div class="scroll"><table id="waittab"></table></div></div>
 </div>
@@ -250,7 +250,7 @@ dialog#obs::backdrop{background:rgba(0,0,0,.45)}#obs .in{padding:16px;display:fl
 <h2>Note</h2>
 <ul class="card checks">
 <li>The shared percentages and the excess split are worked out on this page from the entitlement figures. They are not stated in the source sheets.</li>
-<li>Corner villas that are not allotted are shown as premium plots, together with villas 2, 3, 25 and 26. A corner villa is the end villa of each row. All other unallotted villas are shown as empty.</li>
+<li>Corner villas that are not allotted are shown as premium plots, together with villas 2, 3 and 26. A corner villa is the end villa of each row. All other unallotted villas are shown as empty.</li>
 <li>Villas 45 and 46 are mortgage villas that are allotted to landlords. </li>
 </ul>
 </section>
@@ -284,7 +284,7 @@ D.L.forEach(l=>{l.allot=l.fullBua+l.shBua;l.excess=l.allot-l.ent});
 D.V.forEach(v=>{v.bk=D.B.find(b=>b.u===v.n);v.kind=v.ll.length===2?'S':v.ll?'L':v.cl?'C':'F'});
 // corner villas: the end villa of each row
 const CORNER=new Set([1,4,5,6,7,10,11,14,15,22,23,27,28,30,31,33,34,42,43,51,52,60,61,65,66,69,70,78,79,87,88,98,99,100,101,102,103,104,105,106,107]);
-const PREMIUM_EXTRA=[2,3,25,26];
+const PREMIUM_EXTRA=[2,3,26];
 D.V.forEach(v=>{if(v.kind==='F'&&(CORNER.has(v.n)||PREMIUM_EXTRA.includes(v.n)))v.kind='B'});
 const flagTxt=n=>{const f=OPT.F[n],a=[];if(f.c)a.push('Corner');if(f.r)a.push('12 m road');if(f.w)a.push('Two-side road');if(f.t)a.push('Next to '+(OPT.T[n]||'tot-lot').replace('TOT LOT','tot-lot'));return a},isPrem=n=>flagTxt(n).length>0;
 const kindName=v=>v.kind==='B'?(CORNER.has(v.n)?'Premium plot (corner)':'Premium plot'):v.kind==='L'?'Landlord unit':v.kind==='S'?'Landlord shared unit':v.kind==='C'?'Client booked':'Empty villa';
@@ -386,7 +386,7 @@ $('#optkept').textContent=(()=>{const c=OC[1],k=c.prem.slice().sort((a,b)=>a-b);
 $('#optkept2').textContent=(()=>{const c=OC[2],o=OWN[2],k=c.prem.slice().sort((a,b)=>a-b),net=c.ex,sh=Object.keys(o).filter(n=>o[n].length===2).map(n=>short(L[o[n][0]].name)+' with '+short(L[o[n][1]].name)+' (villa '+n+')');
   return`${c.short?`With the villas chosen here, ${c.short} of the ${D.B.filter(b=>!b.u).length} waiting client bookings ${c.short>1?'do':'does'} not have a mid villa of their size (see the client observation).`:`All ${D.B.filter(b=>!b.u).length} waiting client bookings have a mid villa of their size.`} Shared villas: ${sh.join('; ')}. Prabhakar Reddy's villas 82, 83, 92 and 93 form one block, two West and two East back to back, with villa 91 next to them. ${Object.keys(o).some(n=>OPT.F[n].r)?'':'No landlord villa is on the 12 m road. '} Landlords hold ${Object.keys(o).length} villas, East ${c.E} and West ${c.W}, with ${c.n250} of 250 sq yd, and are together ${net<0?f2(-net)+' sq m ('+f0(-net*SFT)+' sq ft) under':f2(net)+' sq m ('+f0(net*SFT)+' sq ft) over'} their entitlement. `+(k.length?`Outside condition 3: ${k.map(n=>{const F=OPT.F[n],w=[F.c?'corner':'',F.r?'12 m road':'',F.w?'two-side road':'',F.t?'next to a tot lot':''].filter(Boolean);return'villa '+n+' ('+w.join(', ')+')'}).join('; ')}.`:'Every landlord villa meets condition 3.')})();
 function showObs(k){const c=OC[k];$('#obsh').textContent='Client balance observation: '+OPTN[k];
-  $('#obsp').textContent=`${D.B.filter(b=>!b.u).length} client bookings have no villa yet. This shows what is left for them in each size if the landlords take the villas in this option. Premium plots (corner villas and 2, 3, 25, 26) and mortgaged villas are not counted as available.`;
+  $('#obsp').textContent=`${D.B.filter(b=>!b.u).length} client bookings have no villa yet. This shows what is left for them in each size if the landlords take the villas in this option. Premium plots (corner villas and 2, 3, 26) and mortgaged villas are not counted as available.`;
   $('#obstab').innerHTML='<thead><tr><th>Plot size (sq yd)</th><th>Bookings waiting</th><th>Empty mid villas</th><th>Premium plots</th><th>Mortgaged</th><th>Balance for clients</th></tr></thead><tbody>'+c.sz.map(x=>`<tr><td>${x.o}</td><td>${x.w}</td><td>${x.ok}</td><td>${x.pm||''}</td><td>${x.mg||''}</td><td class="${x.bal<0?'pos':''}">${x.bal<0?(-x.bal)+' short':x.bal}</td></tr>`).join('')+`</tbody><tfoot><tr><td>Total</td><td>${c.sz.reduce((s,x)=>s+x.w,0)}</td><td>${c.sz.reduce((s,x)=>s+x.ok,0)}</td><td>${c.sz.reduce((s,x)=>s+x.pm,0)}</td><td>${c.sz.reduce((s,x)=>s+x.mg,0)}</td><td class="${c.short?'pos':''}">${c.short?c.short+' short':'Enough'}</td></tr></tfoot>`;
   const d=$('#obs');if(d.showModal)d.showModal();else d.setAttribute('open','')}
 $('#obsbtn').onclick=()=>showObs(optK);$('#obsx').onclick=()=>$('#obs').close();
